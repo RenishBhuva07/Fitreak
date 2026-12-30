@@ -77,3 +77,24 @@ Every commit message must begin with one of these uppercase, square-bracketed pr
 [CONFIG] Configure application architecture
 [DOCS] Add project development guidelines
 ```
+
+## Development Efficiency
+
+Apply these rules to all future development tasks.
+
+1. Prioritize implementation and working functionality.
+2. Read only files relevant to the current task. Avoid repeated repository-wide scans.
+3. Perform comprehensive audits only when explicitly requested.
+4. Avoid bulk screenshots, visual audit reports, extensive documentation, and unnecessary artifacts.
+5. Use only installed skills relevant to the task.
+6. When requirements are clear and the change is straightforward, proceed directly to implementation.
+7. Target verification to the change. Run TypeScript checks where relevant, ESLint on affected files, and relevant regression tests. Run a production build after significant integration changes.
+8. Repeat full test suites, exhaustive viewport checks, or complete Playwright suites only when necessary for correctness or explicitly requested.
+9. For UI verification, prioritize the 390 × 844 mobile viewport and one desktop viewport when relevant.
+10. Update only documentation affected by meaningful architectural or behavioral changes.
+11. Keep progress updates concise.
+12. Keep final implementation reports within 10–15 lines whenever possible.
+13. Report only completed changes, relevant verification results, remaining blockers, required migration commands when applicable, and a recommended commit message.
+14. Preserve data integrity, authentication security, RLS protections, and existing functionality when choosing the scope of verification.
+15. Carry the requested changes through implementation and verification. A plan alone does not complete the task.
+16. Never commit or push without explicit permission.

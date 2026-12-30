@@ -1,0 +1,5 @@
+project_id = "fitreak"
+
+[functions.reminders]
+# The worker authenticates scheduled calls using the server-only x-cron-secret.
+verify_jwt = false

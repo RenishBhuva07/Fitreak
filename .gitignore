@@ -22,3 +22,24 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+public/ocr/
+dist-e2e/
+
+# Supabase local configuration
+supabase/.temp/
+supabase/.branches/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Generated audit and coverage outputs
+docs/audit-screens/
+coverage/

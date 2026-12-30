@@ -1,75 +1,13 @@
-# React + TypeScript + Vite
+# Fitreak
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Mobile-first React fitness PWA with an online-only Supabase data layer.
 
-Currently, two official plugins are available:
+Use Node 24 LTS and npm. Install with `npm ci`, copy `.env.example` to `.env.local`, then follow [local setup](docs/SETUP.md) to configure a dedicated Supabase project. Run `npm run dev`. Without the public project URL and publishable key, the app displays setup instructions.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [Product](docs/PRODUCT.md) and [decisions](docs/DECISIONS.md)
+- [Architecture](docs/ARCHITECTURE.md), [schema](docs/DATABASE.md) and [security](docs/SECURITY.md)
+- [Design](docs/DESIGN_SYSTEM.md), [motion](docs/MOTION.md), [feedback](docs/FEEDBACK.md) and [assets](docs/ASSETS.md)
+- [Verification](docs/TESTING.md) and [deployment gates](docs/DEPLOYMENT.md)
+- [Current state](docs/PROGRESS.md) and [phase checklist](docs/TASKS.md)
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Local checks are `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`. Browser tests require Playwright Chromium. They run a dedicated fixture build without a live account.
