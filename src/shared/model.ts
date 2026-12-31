@@ -28,6 +28,7 @@ export type Profile = {
   reduce: boolean
   zone: string
   alerts: Alerts
+  mobile_number?: string | null
 }
 export type Food = { name: string; kcal: number; quantity: number; unit: string; category: string }
 export type Schedule = { from: string; days: number[]; times: string[] }
@@ -143,4 +144,5 @@ export const blank = (): Profile => ({
   reduce: false,
   zone: zone(),
   alerts: { Workout: '', Sunday: '', Water: '', Supplements: false },
+  mobile_number: null,
 })
