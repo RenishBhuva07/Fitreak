@@ -120,7 +120,17 @@ export function Select({
     setOpen(false)
     setQuery('')
     if (restoreFocus) {
-      requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }))
+      requestAnimationFrame(() => {
+        const active = document.activeElement
+        if (
+          !active ||
+          active === document.body ||
+          wrapRef.current?.contains(active) ||
+          menuRef.current?.contains(active)
+        ) {
+          triggerRef.current?.focus({ preventScroll: true })
+        }
+      })
     }
   }
 
@@ -140,7 +150,7 @@ export function Select({
       const targetIdx = selectedIdx >= 0 ? selectedIdx : activeIndex
       if (targetIdx >= 0) {
         const el = listRef.current?.children[targetIdx] as HTMLElement | undefined
-        el?.scrollIntoView({ block: 'nearest' })
+        el?.scrollIntoView?.({ block: 'nearest' })
       }
     })
     return () => cancelAnimationFrame(id)
@@ -182,7 +192,7 @@ export function Select({
       if (!filtered[idx].disabled) {
         setActiveIndex(idx)
         const el = listRef.current?.children[idx] as HTMLElement | undefined
-        el?.scrollIntoView({ block: 'nearest' })
+        el?.scrollIntoView?.({ block: 'nearest' })
         return
       }
     }
@@ -214,7 +224,7 @@ export function Select({
       if (first >= 0) {
         setActiveIndex(first)
         const el = listRef.current?.children[first] as HTMLElement | undefined
-        el?.scrollIntoView({ block: 'nearest' })
+        el?.scrollIntoView?.({ block: 'nearest' })
       }
     } else if (e.key === 'End') {
       e.preventDefault()
@@ -222,7 +232,7 @@ export function Select({
         if (!filtered[i].disabled) {
           setActiveIndex(i)
           const el = listRef.current?.children[i] as HTMLElement | undefined
-          el?.scrollIntoView({ block: 'nearest' })
+          el?.scrollIntoView?.({ block: 'nearest' })
           break
         }
       }
