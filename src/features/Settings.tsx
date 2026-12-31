@@ -7,7 +7,6 @@ import {
   Desktop,
   Devices,
   DownloadSimple,
-  EnvelopeSimple,
   Info,
   Key,
   Moon,
@@ -36,7 +35,7 @@ import {
   type Appearance,
 } from '../shared/theme'
 
-type AccountSheet = 'email' | 'password' | 'signOut' | 'globalSignOut' | 'delete' | null
+type AccountSheet = 'password' | 'signOut' | 'globalSignOut' | 'delete' | null
 
 function AccountManagement() {
   const { data, notice, today } = useFit()
@@ -113,30 +112,7 @@ function AccountManagement() {
     <section className="settings-section" aria-label="Account settings">
       <h2 className="settings-heading">Account</h2>
 
-      {email && (
-        <div className="settings-card settings-account-identity">
-          <span className="settings-row-icon" aria-hidden="true">
-            <EnvelopeSimple size={18} />
-          </span>
-          <div className="settings-row-text">
-            <small>Signed in as</small>
-            <strong>{email}</strong>
-          </div>
-        </div>
-      )}
-
       <div className="settings-card settings-group">
-        <Button
-          type="button"
-          className="settings-action-row"
-          onClick={() => setSheet('email')}
-        >
-          <span className="settings-row-icon" aria-hidden="true">
-            <EnvelopeSimple size={18} />
-          </span>
-          <span className="settings-row-label">Update email</span>
-          <CaretRight size={16} className="settings-row-chevron" aria-hidden="true" />
-        </Button>
         <Button
           type="button"
           className="settings-action-row"
@@ -199,44 +175,6 @@ function AccountManagement() {
           >
             Confirm
           </Button>
-        </Sheet>
-      )}
-
-      {sheet === 'email' && (
-        <Sheet title="Update email" close={closeSheet}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              if (submitting || !db) return
-              const newEmail = String(new FormData(e.currentTarget).get('newEmail') ?? '').trim()
-              setSubmitting(true)
-              setErrorMsg('')
-              try {
-                const { error } = await db.auth.updateUser({ email: newEmail })
-                if (error) throw error
-                notice('Confirmation links sent to verify your email change.')
-                closeSheet()
-              } catch {
-                setErrorMsg('Couldn’t start email update. Check the address and retry.')
-              } finally {
-                setSubmitting(false)
-              }
-            }}
-          >
-            <Field
-              type="email"
-              label="New email"
-              name="newEmail"
-              autoComplete="email"
-              pattern={undefined}
-              maxLength={254}
-              defaultValue={email}
-            />
-            {errorMsg && <p role="alert">{errorMsg}</p>}
-            <Button disabled={submitting} className="primary">
-              {submitting ? 'Sending…' : 'Send verification'}
-            </Button>
-          </form>
         </Sheet>
       )}
 

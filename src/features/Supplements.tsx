@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useFit } from '../app/context'
-import { Bar, Button, Confirm, Disclosure, Field, Header, Sheet, Switch } from '../shared/ui'
-import { ClockCounterClockwise } from '@phosphor-icons/react'
+import { Bar, Button, Confirm, Disclosure, EmptyState, Field, Header, Sheet, Switch } from '../shared/ui'
+import { ClockCounterClockwise, Pill } from '@phosphor-icons/react'
 import { Chart } from '../shared/Chart'
 import { days, percent, shift, type Row } from '../shared/model'
 import { doses } from '../shared/activity'
@@ -18,7 +18,13 @@ export default function Supplements() {
       <button className="primary" onClick={() => set(null)}>
         Add supplement
       </button>
-      {!data.supplements.length && <p>No supplements scheduled.</p>}
+      {!data.supplements.length && (
+        <EmptyState
+          icon={<Pill size={20} />}
+          title="No supplements scheduled"
+          description="Add a supplement above to track daily doses and consistency."
+        />
+      )}
       {data.supplements.map((s) => {
         const daily = history.map((list) => list.filter((x) => x.s.id === s.id)),
           all = daily.flat(),
@@ -51,6 +57,10 @@ export default function Supplements() {
             <Chart
               title={s.name + ' consistency'}
               unit="%"
+              aggregation="completion"
+              emptyPeriodLabel="Last 14 days"
+              icon={<Pill size={20} />}
+              emptyMessage="No scheduled doses in last 14 days"
               points={daily.flatMap((list, i) =>
                 list.length
                   ? [
@@ -68,13 +78,23 @@ export default function Supplements() {
               title="Intake history"
             >
               <div className="stack">
-                {data.intakes
-                  .filter((x) => x.supplement_id === s.id)
-                  .map((x) => (
-                    <p key={x.id}>
-                      {x.day} · {x.slot.slice(0, 5)}
-                    </p>
-                  ))}
+                {(() => {
+                  const intakes = data.intakes.filter((x) => x.supplement_id === s.id)
+                  return intakes.length > 0 ? (
+                    intakes.map((x) => (
+                      <p key={x.id}>
+                        {x.day} · {x.slot.slice(0, 5)}
+                      </p>
+                    ))
+                  ) : (
+                    <EmptyState
+                      inline
+                      compact
+                      icon={<ClockCounterClockwise size={16} />}
+                      title="No intakes recorded yet"
+                    />
+                  )
+                })()}
               </div>
             </Disclosure>
             {!s.archived && (

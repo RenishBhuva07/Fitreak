@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Scales } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { Button, DatePicker, Header, Metric, Num, Sheet, TimePicker } from '../shared/ui'
+import { Button, DatePicker, EmptyState, Header, Metric, Num, Sheet, TimePicker } from '../shared/ui'
 import { Chart } from '../shared/Chart'
 import { weight } from '../shared/activity'
 import { local, week, type Row } from '../shared/model'
@@ -96,13 +97,27 @@ export default function Weight() {
         title="Weight history"
         line
         unit="kg"
+        aggregation="latest"
+        emptyPeriodLabel="All time"
+        icon={<Scales size={20} />}
+        emptyMessage="No weight entries recorded"
+        emptyHint="Log a measurement above to track your weight trend."
         points={logs.map((x) => [x.day, x.kg] as [string, number]).reverse()}
       />
-      {logs.map((x) => (
-        <button key={x.id} onClick={() => set(x)}>
-          Edit {x.kg} kg · {new Date(x.measured).toLocaleString()}
-        </button>
-      ))}
+      {logs.length === 0 ? (
+        <EmptyState
+          compact
+          icon={<Scales size={18} />}
+          title="No weight measurements yet"
+          description="Your logged weigh-ins will appear here for editing."
+        />
+      ) : (
+        logs.map((x) => (
+          <button key={x.id} onClick={() => set(x)}>
+            Edit {x.kg} kg · {new Date(x.measured).toLocaleString()}
+          </button>
+        ))
+      )}
       {edit !== undefined && (
         <WeightSheet edit={edit} today={today} close={() => set(undefined)} save={save} />
       )}

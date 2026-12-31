@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
+import { ClockCounterClockwise } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import { days, weekday, dateLabel } from '../shared/model'
 import { done } from '../shared/activity'
-import { Header } from '../shared/ui'
+import { EmptyState, Header } from '../shared/ui'
 import StarterAdoption from './StarterAdoption'
 import StartWorkout from '../shared/StartWorkout'
 
@@ -58,13 +59,23 @@ export default function Workout() {
           })}
         </div>
       ) : (
-        <section className="panel">
-          <p>
-            {hasActive
-              ? 'Your current workout is in progress. Finish it to see it in your history.'
-              : 'No completed workouts yet. Start today’s session or customize your routine.'}
-          </p>
-        </section>
+        <EmptyState
+          compact
+          icon={<ClockCounterClockwise size={20} />}
+          title={hasActive ? 'Workout in progress' : 'No completed workouts yet'}
+          description={
+            hasActive
+              ? 'Finish your active session to see it in your history.'
+              : 'Start today’s session above or customize your routine.'
+          }
+          action={
+            hasActive ? (
+              <Link className="button primary" to="/workout/session">
+                Resume workout
+              </Link>
+            ) : undefined
+          }
+        />
       )}
     </>
   )

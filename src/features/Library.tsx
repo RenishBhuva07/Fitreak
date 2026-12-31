@@ -1,8 +1,9 @@
 import { useLayoutEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { MagnifyingGlass } from '@phosphor-icons/react'
 import { catalog } from './catalog'
 import Demo from '../shared/Demo'
-import { Field, Header } from '../shared/ui'
+import { EmptyState, Field, Header } from '../shared/ui'
 
 const GROUPS = ['All', ...new Set(catalog.map((x) => x.group))]
 const SCROLL_KEY = 'fitreak:library-scroll'
@@ -106,7 +107,18 @@ export default function Library() {
           </section>
         ))}
       </div>
-      {!matches.length && <p>No matching exercises.</p>}
+      {!matches.length && (
+        <EmptyState
+          icon={<MagnifyingGlass size={20} />}
+          title="No matching exercises"
+          description="Try a different search term or clear the muscle group filter."
+          action={
+            <button type="button" className="primary" onClick={() => updateFilters('', 'All')}>
+              Clear filters
+            </button>
+          }
+        />
+      )}
     </>
   )
 }

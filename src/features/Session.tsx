@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react'
 import Demo from '../shared/Demo'
 import { findCatalogExercise } from './catalog'
-import { Bar, Button, Confirm, Disclosure, Header } from '../shared/ui'
+import { Bar, Button, Confirm, Disclosure, EmptyState, Header } from '../shared/ui'
 import { useFit } from '../app/context'
 import { activity, change, done } from '../shared/activity'
 import { dateLabel } from '../shared/model'
@@ -477,7 +477,13 @@ export default function Session() {
             )}
           </>
         ) : (
-          <small>First logged session for {item.name}.</small>
+          <EmptyState
+            inline
+            compact
+            icon={<ClockCounterClockwise size={16} />}
+            title={`First logged session for ${item.name}`}
+            description="Complete this exercise to start tracking personal bests and progression."
+          />
         )}
       </section>
       {item.kind && (

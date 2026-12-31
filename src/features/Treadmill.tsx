@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Image as ImageIcon, X } from '@phosphor-icons/react'
+import { Calendar, Camera, Flame, Image as ImageIcon, Timer, X } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import { Button, Header, Num, DateSelect } from '../shared/ui'
 import { Chart } from '../shared/Chart'
@@ -121,23 +121,57 @@ export default function Treadmill() {
           </form>
         </section>
         <section>
-          {(['minutes', 'kcal', 'sessions'] as const).map((key, i) => (
-            <Chart
-              key={key}
-              title={['Duration', 'Calories burned', 'Training frequency'][i]}
-              unit={key}
-              points={
-                data.treadmill.some((x) => week(day).includes(x.day))
-                  ? week(day)
-                      .filter((x) => x <= today)
-                      .map((d) => [
-                        d,
-                        sum(on(data.treadmill, d), (x) => (key === 'sessions' ? 1 : x[key])),
-                      ])
-                  : []
-              }
-            />
-          ))}
+          {(() => {
+            const weekDays = week(day)
+            const hasWeekData = data.treadmill.some((x) => weekDays.includes(x.day))
+            const weekLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+            const charts = [
+              {
+                key: 'minutes' as const,
+                title: 'Duration',
+                unit: 'min',
+                icon: <Timer size={20} />,
+              },
+              {
+                key: 'kcal' as const,
+                title: 'Calories burned',
+                unit: 'kcal',
+                icon: <Flame size={20} />,
+              },
+              {
+                key: 'sessions' as const,
+                title: 'Training frequency',
+                unit: 'sessions',
+                icon: <Calendar size={20} />,
+              },
+            ]
+            return (
+              <>
+                {charts.map(({ key, title, unit, icon }) => (
+                  <Chart
+                    key={key}
+                    title={title}
+                    unit={unit}
+                    icon={icon}
+                    aggregation="total"
+                    emptyPeriodLabel="Last 7 days"
+                    emptyHint="Log a treadmill session to see your progress."
+                    emptyLabels={weekLabels}
+                    points={
+                      hasWeekData
+                        ? weekDays
+                            .filter((x) => x <= today)
+                            .map((d) => [
+                              d,
+                              sum(on(data.treadmill, d), (x) => (key === 'sessions' ? 1 : x[key])),
+                            ])
+                        : []
+                    }
+                  />
+                ))}
+              </>
+            )
+          })()}
         </section>
       </div>
 

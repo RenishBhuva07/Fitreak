@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useFit } from '../app/context'
-import { Header, Metric, Num, DateSelect, Button, Disclosure, Sheet } from '../shared/ui'
-import { ClockCounterClockwise } from '@phosphor-icons/react'
+import { Header, Metric, Num, DateSelect, Button, Disclosure, EmptyState, Sheet } from '../shared/ui'
+import { ClockCounterClockwise, Drop } from '@phosphor-icons/react'
 import { goalForDay } from '../shared/activity'
 import { sum, on, type Row } from '../shared/model'
 export default function Water() {
@@ -62,11 +62,21 @@ export default function Water() {
         >
           <section>
             <DateSelect value={day} change={date} />
-            {logs.map((x) => (
-              <Button key={x.id} onClick={() => set(x)}>
-                {new Date(x.created_at).toLocaleTimeString()} · Edit {x.ml} ml
-              </Button>
-            ))}
+            {logs.length === 0 ? (
+              <EmptyState
+                inline
+                compact
+                icon={<Drop size={18} />}
+                title="No water logged for this date"
+                description="Use the quick-add buttons above or pick another date."
+              />
+            ) : (
+              logs.map((x) => (
+                <Button key={x.id} onClick={() => set(x)}>
+                  {new Date(x.created_at).toLocaleTimeString()} · Edit {x.ml} ml
+                </Button>
+              ))
+            )}
           </section>
         </Disclosure>
       </section>

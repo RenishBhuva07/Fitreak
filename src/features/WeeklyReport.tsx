@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { CaretLeft, CaretRight, Trophy } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Sparkle, Trophy } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { dateLabel, shift, week } from '../shared/model'
+import { dateLabel, on, shift, week } from '../shared/model'
 import { joinDay } from '../shared/activity'
 import { formatDuration } from '../shared/progression'
 import { periodComparison } from '../shared/reports'
-import { Header, Metric, Ring } from '../shared/ui'
+import { ComparisonUnavailable, EmptyMetric, EmptyState, Header, Metric, Ring } from '../shared/ui'
 
 function DeltaBadge({ delta, unit }: { delta: number; unit: string }) {
   if (delta === 0) return <small>Same as prior week</small>
@@ -29,6 +29,7 @@ export default function WeeklyReport() {
 
   const canGoBack = shift(report.weekStart, -1) >= week(start)[0]
   const canGoForward = report.weekStart < currentWeekStart
+  const hasRunning = report.range.some((d) => on(data.treadmill, d).length > 0)
 
   return (
     <>
@@ -73,14 +74,26 @@ export default function WeeklyReport() {
         <div className="row">
           <div>
             <small>Workout adherence</small>
-            <Metric value={report.workoutAdherencePercent} unit="%" />
-            <p>
-              {report.activeTrainingDays} of {report.trainingDays} training days
-              {report.recoveryLogged ? ' · Recovery logged' : ''}
-            </p>
+            {report.trainingDays > 0 ? (
+              <>
+                <Metric value={report.workoutAdherencePercent} unit="%" />
+                <p>
+                  {report.activeTrainingDays} of {report.trainingDays} training days
+                  {report.recoveryLogged ? ' · Recovery logged' : ''}
+                </p>
+              </>
+            ) : (
+              <>
+                <EmptyMetric variant="metric" unit="%" label="Workout adherence" />
+                <p>
+                  No eligible training days in this week
+                  {report.recoveryLogged ? ' · Recovery logged' : ''}
+                </p>
+              </>
+            )}
           </div>
           <Ring value={report.activeTrainingDays} total={report.trainingDays}>
-            {report.activeTrainingDays}/{report.trainingDays}
+            {report.trainingDays > 0 ? `${report.activeTrainingDays}/${report.trainingDays}` : '—'}
           </Ring>
         </div>
       </section>
@@ -88,86 +101,159 @@ export default function WeeklyReport() {
       <div className="grid">
         <section className="panel">
           <small>Workouts</small>
-          <div className="score">{report.workoutsCompleted}</div>
-          <small>{report.exercisesCompleted} exercises done</small>
-          {comparison.hasPrevious && <DeltaBadge delta={comparison.workoutsDelta} unit="workouts" />}
+          {report.range.length > 0 ? (
+            <>
+              <div className="score">{report.workoutsCompleted}</div>
+              <small>{report.exercisesCompleted} exercises done</small>
+            </>
+          ) : (
+            <>
+              <EmptyMetric label="Workouts" />
+              <small>No eligible days</small>
+            </>
+          )}
+          {comparison.hasPrevious ? (
+            <DeltaBadge delta={comparison.workoutsDelta} unit="workouts" />
+          ) : (
+            <ComparisonUnavailable compact description="No prior week to compare" />
+          )}
         </section>
         <section className="panel">
           <small>Total duration</small>
-          <div className="score">{formatDuration(report.totalDurationSeconds)}</div>
-          <small>Active session time</small>
+          {report.workoutsCompleted > 0 ? (
+            <>
+              <div className="score">{formatDuration(report.totalDurationSeconds)}</div>
+              <small>Active session time</small>
+            </>
+          ) : (
+            <>
+              <EmptyMetric label="Total duration" />
+              <small>No completed workouts</small>
+            </>
+          )}
         </section>
         <section className="panel">
           <small>Training volume</small>
-          <div className="score">
-            {report.totalVolumeKg} <small>kg</small>
-          </div>
-          {comparison.hasPrevious ? (
-            <DeltaBadge delta={comparison.volumeDelta} unit="kg" />
+          {report.workoutsCompleted > 0 ? (
+            <>
+              <div className="score">
+                {report.totalVolumeKg} <small>kg</small>
+              </div>
+              {comparison.hasPrevious ? (
+                <DeltaBadge delta={comparison.volumeDelta} unit="kg" />
+              ) : (
+                <small>Weighted sets</small>
+              )}
+            </>
           ) : (
-            <small>Weighted sets</small>
+            <>
+              <EmptyMetric unit="kg" label="Training volume" />
+              <small>No weighted sets logged</small>
+            </>
           )}
         </section>
         <section className="panel">
           <small>Running</small>
-          <div className="score">
-            {report.runningMinutes} <small>min</small>
-          </div>
-          <small>
-            {report.runningDistanceKm > 0 ? `${report.runningDistanceKm} km` : 'No distance logged'}
-          </small>
+          {hasRunning ? (
+            <>
+              <div className="score">
+                {report.runningMinutes} <small>min</small>
+              </div>
+              <small>
+                {report.runningDistanceKm > 0
+                  ? `${report.runningDistanceKm} km`
+                  : 'No distance logged'}
+              </small>
+            </>
+          ) : (
+            <>
+              <EmptyMetric unit="min" label="Running" />
+              <small>No treadmill sessions logged</small>
+            </>
+          )}
         </section>
       </div>
 
       <div className="grid">
         <section className="panel">
           <small>Water goal</small>
-          <div className="score">
-            {report.waterGoalDays} <small>/ {report.range.length} days</small>
-          </div>
-          <small>{report.waterTotalMl} ml total</small>
+          {report.range.length > 0 ? (
+            <>
+              <div className="score">
+                {report.waterGoalDays} <small>/ {report.range.length} days</small>
+              </div>
+              <small>{report.waterTotalMl} ml total</small>
+            </>
+          ) : (
+            <>
+              <EmptyMetric unit="days" label="Water goal" />
+              <small>No eligible days</small>
+            </>
+          )}
         </section>
         <section className="panel">
           <small>Nutrition</small>
-          <div className="score">
-            {report.nutritionGoalDays} <small>/ {report.nutritionLoggedDays} logged</small>
-          </div>
-          <small>
-            {report.nutritionAvgKcal > 0
-              ? `Avg ${report.nutritionAvgKcal} kcal/day`
-              : 'No meals logged'}
-          </small>
+          {report.nutritionLoggedDays > 0 ? (
+            <>
+              <div className="score">
+                {report.nutritionGoalDays} <small>/ {report.nutritionLoggedDays} logged</small>
+              </div>
+              <small>Avg {report.nutritionAvgKcal} kcal/day</small>
+            </>
+          ) : (
+            <>
+              <EmptyMetric unit="days" label="Nutrition" />
+              <small>No meals logged</small>
+            </>
+          )}
         </section>
         <section className="panel">
           <small>Supplements</small>
-          <div className="score">
-            {report.supplementAdherencePercent}
-            <small>%</small>
-          </div>
-          <small>
-            {report.supplementScheduled > 0
-              ? `${report.supplementTaken} of ${report.supplementScheduled} doses`
-              : 'No scheduled doses'}
-          </small>
+          {report.supplementScheduled > 0 ? (
+            <>
+              <div className="score">
+                {report.supplementAdherencePercent}
+                <small>%</small>
+              </div>
+              <small>
+                {report.supplementTaken} of {report.supplementScheduled} doses
+              </small>
+            </>
+          ) : (
+            <>
+              <EmptyMetric unit="%" label="Supplements" />
+              <small>No scheduled doses</small>
+            </>
+          )}
         </section>
       </div>
 
-      {report.personalRecords.length > 0 && (
-        <section className="panel stack" aria-label="Personal records this week">
-          <div className="row">
-            <h2>Personal records</h2>
+      <section className="panel stack" aria-label="Personal records this week">
+        <div className="row">
+          <h2>Personal records</h2>
+          {report.personalRecords.length > 0 && (
             <Trophy size={22} weight="fill" className="accent" />
-          </div>
-          {report.personalRecords.map((pr, idx) => (
+          )}
+        </div>
+        {report.personalRecords.length > 0 ? (
+          report.personalRecords.map((pr, idx) => (
             <div key={idx} className="row">
               <span>
                 <strong>{pr.name}</strong> · <small>{dateLabel(pr.day)}</small>
               </span>
               <span className="badge">{pr.detail}</span>
             </div>
-          ))}
-        </section>
-      )}
+          ))
+        ) : (
+          <EmptyState
+            inline
+            compact
+            icon={<Trophy size={18} />}
+            title="No personal records this week"
+            description="Beat a previous best weight, reps, or duration to set a new record."
+          />
+        )}
+      </section>
 
       <section className="panel stack" aria-label="Weekly highlights">
         <h2>Highlights</h2>
@@ -178,7 +264,13 @@ export default function WeeklyReport() {
             ))}
           </ul>
         ) : (
-          <p>No completed activities logged for this week yet.</p>
+          <EmptyState
+            inline
+            compact
+            icon={<Sparkle size={18} />}
+            title="No completed activities logged"
+            description="Log a workout, treadmill session, water, or supplements to see highlights."
+          />
         )}
       </section>
       </div>

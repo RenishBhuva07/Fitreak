@@ -93,21 +93,13 @@ export function SkeletonMetric({
 
 export function SkeletonIcon({ size = 24 }: { size?: number }) {
   return (
-    <span
-      aria-hidden="true"
-      className="skeleton-circle"
-      style={{ width: size, height: size }}
-    />
+    <span aria-hidden="true" className="skeleton-circle" style={{ width: size, height: size }} />
   )
 }
 
 export function SkeletonAvatar({ size = 44 }: { size?: number }) {
   return (
-    <span
-      aria-hidden="true"
-      className="skeleton-circle"
-      style={{ width: size, height: size }}
-    />
+    <span aria-hidden="true" className="skeleton-circle" style={{ width: size, height: size }} />
   )
 }
 
@@ -120,11 +112,7 @@ export function SkeletonProgress({
 }) {
   if (variant === 'ring') {
     return (
-      <span
-        aria-hidden="true"
-        className="skeleton-circle"
-        style={{ width: size, height: size }}
-      />
+      <span aria-hidden="true" className="skeleton-circle" style={{ width: size, height: size }} />
     )
   }
   return <span aria-hidden="true" className="skeleton-bone skeleton-bar" />
@@ -173,13 +161,7 @@ export function SkeletonChart({ titleWidth = '42%' }: { titleWidth?: string }) {
   )
 }
 
-export function SkeletonGrid({
-  count,
-  children,
-}: {
-  count?: number
-  children?: ReactNode
-}) {
+export function SkeletonGrid({ count, children }: { count?: number; children?: ReactNode }) {
   if (children) {
     return (
       <div aria-hidden="true" className="grid">
@@ -621,17 +603,12 @@ export function ProfileSkeleton({ isSettings = false }: { isSettings?: boolean }
   return (
     <div aria-busy="true" aria-label="Loading Profile" className="skeleton-screen">
       <SkeletonStatus label="Loading Profile" />
-      <SkeletonHeader hasBack />
-      <SkeletonCard variant="hero">
-        <div className="row">
-          <SkeletonAvatar size={56} />
-          <div className="stack" style={{ gap: 8, flex: 1 }}>
-            <SkeletonHeading width="46%" />
-            <SkeletonText width="36%" />
-          </div>
-          <SkeletonBox width={112} height={40} radius={14} />
-        </div>
-      </SkeletonCard>
+      <SkeletonHeader hasBack action="profile" />
+      <div className="skeleton-hero profile-hero" aria-hidden="true">
+        <SkeletonAvatar size={128} />
+        <SkeletonHeading width={160} />
+        <SkeletonText width={110} />
+      </div>
       <SkeletonCard>
         <SkeletonHeading width="40%" />
         <SkeletonListItem trailing={false} />
@@ -656,24 +633,60 @@ export function ProfileSkeleton({ isSettings = false }: { isSettings?: boolean }
   )
 }
 
+function EditProfileSkeletonRow({
+  labelWidth,
+  valueWidth,
+  goal = false,
+}: {
+  labelWidth: number
+  valueWidth: number
+  goal?: boolean
+}) {
+  return (
+    <div className={goal ? 'edit-profile-row edit-profile-row--goal' : 'edit-profile-row'}>
+      <div className="edit-profile-row-label">
+        <SkeletonBox width={20} height={20} radius={6} />
+        <SkeletonText width={labelWidth} height={14} />
+      </div>
+      <div className="edit-profile-value-wrap">
+        <SkeletonText width={valueWidth} height={goal ? 26 : 18} />
+      </div>
+    </div>
+  )
+}
+
 export function EditProfileSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading Edit profile" className="skeleton-screen">
+    <div
+      aria-busy="true"
+      aria-label="Loading Edit profile"
+      className="skeleton-screen edit-profile-page"
+    >
       <SkeletonStatus label="Loading Edit profile" />
       <SkeletonHeader hasBack />
-      <div className="profile-form-grid">
-        <SkeletonCard>
-          <SkeletonHeading width="48%" />
-          <SkeletonBox height={46} radius={14} />
-          <SkeletonBox height={46} radius={14} />
-          <SkeletonBox height={46} radius={14} />
-        </SkeletonCard>
-        <SkeletonCard>
-          <SkeletonHeading width="44%" />
-          <SkeletonBox height={46} radius={14} />
-          <SkeletonBox height={46} radius={14} />
-          <SkeletonBox height={46} radius={14} />
-        </SkeletonCard>
+      <div className="profile-avatar-editor" aria-hidden="true">
+        <SkeletonAvatar size={128} />
+        <SkeletonHeading width={150} />
+        <SkeletonText width={220} />
+      </div>
+      <div className="edit-profile-sections" aria-hidden="true">
+        <div className="settings-section">
+          <SkeletonHeading width={168} />
+          <div className="settings-card edit-profile-card">
+            <EditProfileSkeletonRow labelWidth={96} valueWidth={112} />
+            <EditProfileSkeletonRow labelWidth={122} valueWidth={136} />
+            <EditProfileSkeletonRow labelWidth={102} valueWidth={132} />
+            <EditProfileSkeletonRow labelWidth={54} valueWidth={72} />
+          </div>
+        </div>
+        <div className="settings-section">
+          <SkeletonHeading width={128} />
+          <div className="settings-card edit-profile-card">
+            <EditProfileSkeletonRow labelWidth={96} valueWidth={68} goal />
+            <EditProfileSkeletonRow labelWidth={108} valueWidth={84} goal />
+            <EditProfileSkeletonRow labelWidth={116} valueWidth={90} goal />
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -714,7 +727,11 @@ export function AuthSkeleton() {
 
 export function ExerciseDetailSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading Exercise details" className="skeleton-screen exercise-detail">
+    <div
+      aria-busy="true"
+      aria-label="Loading Exercise details"
+      className="skeleton-screen exercise-detail"
+    >
       <SkeletonStatus label="Loading Exercise details" />
       <SkeletonHeader hasBack />
       <SkeletonCard className="exercise-detail-media">

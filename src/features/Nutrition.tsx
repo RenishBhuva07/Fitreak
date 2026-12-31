@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { BookmarkSimple, ForkKnife } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import {
   Bar,
   Button,
   Confirm,
   DateSelect,
+  EmptyState,
   Field,
   Header,
   Metric,
@@ -56,7 +58,14 @@ export default function Nutrition() {
       </section>
       <DateSelect value={day} change={date} />
       <p>All values are entered by you for the full portion.</p>
-      {!logs.length && <p>No foods logged.</p>}
+      {!logs.length && (
+        <EmptyState
+          compact
+          icon={<ForkKnife size={18} />}
+          title="No foods logged for this date"
+          description="Add a food above or pick from saved meals below."
+        />
+      )}
       {logs.map((x) => (
         <section className="panel" key={x.id}>
           <h3>
@@ -73,12 +82,21 @@ export default function Nutrition() {
         </section>
       ))}
       {logs.length > 0 && <button onClick={() => open(true)}>Save meal</button>}
-      {data.meals.length > 0 && <h2>Saved meals</h2>}
-      {data.meals.map((x) => (
-        <Button key={x.id} onClick={() => log(x.foods)}>
-          + {x.name} · {sum(x.foods, (f) => f.kcal)} kcal
-        </Button>
-      ))}
+      <h2>Saved meals</h2>
+      {data.meals.length > 0 ? (
+        data.meals.map((x) => (
+          <Button key={x.id} onClick={() => log(x.foods)}>
+            + {x.name} · {sum(x.foods, (f) => f.kcal)} kcal
+          </Button>
+        ))
+      ) : (
+        <EmptyState
+          compact
+          icon={<BookmarkSimple size={18} />}
+          title="No saved meals yet"
+          description="Log foods for a day, then tap Save meal to reuse them."
+        />
+      )}
       {recent.length > 0 && <h2>Recent foods</h2>}
       {recent.map((x) => (
         <Button key={x.id} onClick={() => log([x])}>

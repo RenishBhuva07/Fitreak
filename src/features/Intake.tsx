@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
-import { Drop, ForkKnife, Pill } from '@phosphor-icons/react'
+import { ClipboardText, Drop, ForkKnife, Pill } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import { on, sum } from '../shared/model'
 import { doses, goalForDay } from '../shared/activity'
-import { Bar, Header } from '../shared/ui'
+import { Bar, EmptyState, Header } from '../shared/ui'
 
 interface ActivityEntry {
   id: string
@@ -101,9 +101,12 @@ export default function Intake() {
       </div>
       <h2>Today’s intake log</h2>
       {recent.length === 0 ? (
-        <section className="panel">
-          <p>No water, meals, or supplements logged today.</p>
-        </section>
+        <EmptyState
+          compact
+          icon={<ClipboardText size={20} />}
+          title="Nothing logged today"
+          description="Log water, a meal, or a supplement above to see today’s intake."
+        />
       ) : (
         <div className="stack">
           {recent.map((item) => (

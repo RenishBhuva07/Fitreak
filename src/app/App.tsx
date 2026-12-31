@@ -16,6 +16,7 @@ import {
 import { local, blank, type Data } from '../shared/model'
 import { feedback, stopFeedback, unlock } from '../shared/feedback'
 import { APPEARANCE_EVENT, applyThemeAttributes, readAppearance, readTheme } from '../shared/theme'
+import { WarningCircle } from '@phosphor-icons/react'
 import { AuthSkeleton, Brand, RouteSkeleton, State } from '../shared/ui'
 import { Context, type Store } from './context'
 import AppShell from './AppShell'
@@ -320,7 +321,17 @@ function Workspace({ user }: { user: string }) {
   }
   return (
     <Context.Provider value={{ data, p, today, busy, save, applyStarter, failure, notice: msg }}>
-      {query.isError && <button onClick={() => query.refetch()}>Refresh failed · Retry</button>}
+      {query.isError && (
+        <div className="error-banner" role="alert">
+          <span className="error-banner-copy">
+            <WarningCircle size={18} weight="bold" aria-hidden="true" />
+            <span>Couldn’t refresh latest data.</span>
+          </span>
+          <button type="button" onClick={() => query.refetch()}>
+            Retry
+          </button>
+        </div>
+      )}
       <Screens />
       {failure && (
         <div role="alert" className="toast failure row">

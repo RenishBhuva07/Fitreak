@@ -1,12 +1,33 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { CalendarBlank, Minus, TrendDown, TrendUp } from '@phosphor-icons/react'
+import {
+  Barbell,
+  CalendarBlank,
+  CheckCircle,
+  Drop,
+  Flame,
+  ForkKnife,
+  Minus,
+  Pill,
+  Scales,
+  Timer,
+  TrendDown,
+  TrendUp,
+} from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import { activity, done, doses, eligibleDays, joinDay, qualifyingSessions } from '../shared/activity'
 import { liftingExercises, liftingSeries } from '../shared/progression'
 import { periodComparison } from '../shared/reports'
 import { days, on, percent, shift, sum, week, weekday } from '../shared/model'
-import { Header, MonthPicker, Ring, Select, Tabs } from '../shared/ui'
+import {
+  ComparisonUnavailable,
+  EmptyMetric,
+  Header,
+  MonthPicker,
+  Ring,
+  Select,
+  Tabs,
+} from '../shared/ui'
 import { Chart } from '../shared/Chart'
 export default function Progress() {
   const { data: d, today } = useFit(),
@@ -28,19 +49,53 @@ export default function Progress() {
     trained = training.filter((x) => a.dates.has(x)).length
   const anchor = tab === 1 ? shift(today, -7) : today
   const comp = tab < 2 ? periodComparison(d, anchor, shift(anchor, -7), today) : null
+  const weekLabels = tab < 2 ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : undefined
+  const emptyPeriodLabel =
+    tab === 0
+      ? 'This week'
+      : tab === 1
+        ? 'Last week'
+        : new Date(month + '-01T12:00').toLocaleDateString('en', {
+            month: 'long',
+            year: 'numeric',
+          })
   function chart(
     title: string,
     unit: string,
     fn: (day: string) => number | undefined,
-    line = false,
-    key = title,
+    {
+      line = false,
+      key = title,
+      icon,
+      hasRecords = true,
+      emptyMessage,
+    }: {
+      line?: boolean
+      key?: string
+      icon?: ReactNode
+      hasRecords?: boolean
+      emptyMessage?: string
+    } = {},
   ) {
-    const points = range.flatMap((day) => {
-      const v = fn(day)
-      return v === undefined ? [] : [[day, v] as [string, number]]
-    })
-    const empty = unit !== '%' && !line && points.every(([, n]) => n === 0)
-    return <Chart key={key} title={title} unit={unit} line={line} points={empty ? [] : points} />
+    const points = hasRecords
+      ? range.flatMap((day) => {
+          const v = fn(day)
+          return v === undefined ? [] : [[day, v] as [string, number]]
+        })
+      : []
+    return (
+      <Chart
+        key={key}
+        title={title}
+        unit={unit}
+        line={line}
+        icon={icon}
+        emptyPeriodLabel={emptyPeriodLabel}
+        emptyLabels={weekLabels}
+        emptyMessage={emptyMessage}
+        points={points}
+      />
+    )
   }
   return (
     <>
@@ -93,17 +148,26 @@ export default function Progress() {
             ))}
           </div>
           <section className="panel">
-            <div className="row">
-              <Ring value={trained} total={training.length}>
-                {percent(trained, training.length)}%
-              </Ring>
-              <b>
-                {trained} of {training.length} training days
-              </b>
-            </div>
-            <p>
-              {sessions.length} workouts · {done(items)} of {items.length} exercises done
-            </p>
+            {training.length > 0 ? (
+              <>
+                <div className="row">
+                  <Ring value={trained} total={training.length}>
+                    {percent(trained, training.length)}%
+                  </Ring>
+                  <b>
+                    {trained} of {training.length} training days
+                  </b>
+                </div>
+                <p>
+                  {sessions.length} workouts · {done(items)} of {items.length} exercises done
+                </p>
+              </>
+            ) : (
+              <div className="stack">
+                <EmptyMetric unit="%" label="Training adherence" />
+                <small>No eligible training days in this period.</small>
+              </div>
+            )}
           </section>
           {comp && (
             <section className="panel stack" aria-label="Period comparison">
@@ -132,15 +196,20 @@ export default function Progress() {
                   })}
                 </div>
               ) : (
-                <small>Previous week has no eligible days to compare yet.</small>
+                <ComparisonUnavailable description="Previous week has no eligible days to compare yet." />
               )}
             </section>
           )}
-          {chart('Workout completion', '%', (day) => {
-            const moves = on(sessions, day).flatMap((x) => x.items)
-            return moves.length ? percent(done(moves), moves.length) : undefined
-          })}
-          {lifts.length > 0 && (
+          {chart(
+            'Workout completion',
+            '%',
+            (day) => {
+              const moves = on(sessions, day).flatMap((x) => x.items)
+              return moves.length ? percent(done(moves), moves.length) : undefined
+            },
+            { icon: <CheckCircle size={20} /> },
+          )}
+          {lifts.length > 0 ? (
             <section className="panel stack">
               <Select
                 label="Lifting progression"
@@ -153,23 +222,46 @@ export default function Progress() {
                 title={selectedLift + ' working weight'}
                 unit="kg"
                 line
+                icon={<Barbell size={20} />}
                 points={liftingSeries(selectedLift, d.sessions)}
               />
             </section>
+          ) : (
+            <Chart
+              title="Lifting progression"
+              unit="kg"
+              line
+              icon={<Barbell size={20} />}
+              emptyMessage="No lifting data yet"
+              emptyHint="Complete a strength exercise to track working weight."
+              points={[]}
+            />
           )}
-          {chart('Treadmill time', 'min', (x) => sum(on(d.treadmill, x), (r) => r.minutes))}
-          {chart('Treadmill expenditure', 'kcal', (x) => sum(on(d.treadmill, x), (r) => r.kcal))}
+          {chart('Treadmill time', 'min', (x) => sum(on(d.treadmill, x), (r) => r.minutes), {
+            icon: <Timer size={20} />,
+            hasRecords: range.some((x) => on(d.treadmill, x).length > 0),
+          })}
+          {chart('Treadmill expenditure', 'kcal', (x) => sum(on(d.treadmill, x), (r) => r.kcal), {
+            icon: <Flame size={20} />,
+            hasRecords: range.some((x) => on(d.treadmill, x).length > 0),
+          })}
         </section>
         <section>
-          {chart('Water logged', 'ml', (x) => sum(on(d.water, x), (r) => r.ml))}
-          {chart('Calories logged', 'kcal', (x) => sum(on(d.nutrition, x), (r) => r.kcal))}
+          {chart('Water logged', 'ml', (x) => sum(on(d.water, x), (r) => r.ml), {
+            icon: <Drop size={20} />,
+            hasRecords: range.some((x) => on(d.water, x).length > 0),
+          })}
+          {chart('Calories logged', 'kcal', (x) => sum(on(d.nutrition, x), (r) => r.kcal), {
+            icon: <ForkKnife size={20} />,
+            hasRecords: range.some((x) => on(d.nutrition, x).length > 0),
+          })}
           {chart(
             'Weight',
             'kg',
             (x) =>
               on(d.weights, x).sort((a, b) => Date.parse(b.measured) - Date.parse(a.measured))[0]
                 ?.kg,
-            true,
+            { line: true, icon: <Scales size={20} /> },
           )}
           {d.supplements.map((s) =>
             chart(
@@ -179,8 +271,7 @@ export default function Progress() {
                 const l = doses(d, x).filter((z) => z.s.id === s.id)
                 return l.length ? percent(l.filter((z) => z.log).length, l.length) : undefined
               },
-              false,
-              s.id,
+              { key: s.id, icon: <Pill size={20} /> },
             ),
           )}
         </section>
