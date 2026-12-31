@@ -1,11 +1,38 @@
 # Fitreak · DESIGN SYSTEM
 
-Mint Pulse #70F5BC on #090D0C or Volt #E4FF36 on #090A08. Inter for reading and Barlow Condensed for tabular scores. Four pixel rhythm, 44px minimum actions, safe-area navigation. Today stacks date and identity / seven day rail / bold score and progress arc / action / paired metric tiles. Wide layouts pair training and daily logs side by side.
+Fitreak pairs bold, NRC-inspired tabular scores (`Barlow Condensed`, `800`) with crisp athletic UI typography (`Inter` Variable) across **Dark** and **Light** appearance modes and two signature accent themes: **Mint Pulse** and **Volt**.
 
-## Tokens and controls
+## Color Tokens & Appearance Modes
 
-src/index.css owns the theme values. Accent, background, panel, lift, text and muted are respectively #70F5BC, #090D0C, #121916, #1A2420, #F5FAF7 and #A1B2AA for Mint Pulse. Volt uses #E4FF36, #090A08, #151612, #20211A, #FAFAF5 and #ABADA1. Use ink on the accent. Deep color mixes with the background for water. Use semantic skip and done surfaces for swipes.
+`src/index.css` owns all semantic CSS custom properties, and `src/shared/theme.ts` + `index.html` synchronize `data-appearance` (`dark` | `light`, resolved from `System` / `Dark` / `Light`) and `data-theme` (`mint` | `volt`) before first paint.
 
-Hero counts reach 104px. Secondary scores use condensed 32–64px figures. Labels and units use Inter at 12–16px. Typical gaps are 12, 16 and 24px. Keep 44px icon targets, 48px fields and 54px primary actions. Use full-width sheets below 840px, centered dialogs and a two-column overview above it. Navigation reserves bottom safe area. Keep browser zoom enabled.
+### Dark Mode (Default)
+- **Mint Pulse**: `--bg: #090D0C`, `--panel: #121916`, `--lift: #1A2420`, `--text: #F5FAF7`, `--muted: #A1B2AA`, `--accent: #70F5BC`, `--accent-fill: #70F5BC`, `--deep: #16B982`, `--ink: #08130E`, `--error: #FFAAA0`, `--border: rgb(245 250 247 / 0.08)`
+- **Volt**: `--bg: #090A08`, `--panel: #151612`, `--lift: #20211A`, `--text: #FAFAF5`, `--muted: #ABADA1`, `--accent: #E4FF36`, `--accent-fill: #E4FF36`, `--deep: #C6E52B`, `--ink: #0B0D05`
 
-Preview both themes, extreme metric lengths, multiline names, focus rings and narrow layouts. Use a visible label for every input and a corresponding button for every swipe.
+### Light Mode
+- **Mint Pulse**: `--bg: #F6F8F7`, `--panel: #FFFFFF`, `--lift: #EBF0EE`, `--text: #0D1714`, `--muted: #4D5E58`, `--accent: #066C49` (WCAG AA text/icon contrast), `--accent-fill: #27F2BE` (high-energy button/hero fill), `--deep: #0B875C`, `--ink: #071912`, `--error: #A31810`, `--border: rgb(13 23 20 / 0.1)`, `--shadow: 0 1px 3px rgb(13 23 20 / 0.05), 0 8px 24px rgb(13 23 20 / 0.04)`
+- **Volt**: `--bg: #F8F8F4`, `--panel: #FFFFFF`, `--lift: #EFEFE7`, `--text: #14150F`, `--muted: #56584B`, `--accent: #495800`, `--accent-fill: #DDF730`, `--deep: #5E7200`, `--ink: #141706`
+
+## Typography & Numerical Hierarchy
+
+- **Display Scores**: `Barlow Condensed` (`800`, `font-variant-numeric: tabular-nums`) — hero counts reach `104px`, secondary scores `32–64px`, summary/timer figures `22–26px`.
+- **Interface & Reading**: `Inter` Variable (`12–16px` labels/units; `16px/1.45` body; single `<h1>` per route).
+- **Units**: Secondary units inside `.score` / `.metric` render in muted `<small>` (`16px` `Inter`).
+
+## Icon System
+
+- **Library**: `@phosphor-icons/react` (tree-shaken named imports only; zero `lucide-react`).
+- **Weights & Sizes**:
+  - Active navigation: `weight="fill"`, `22–24px`
+  - Inactive navigation: `weight="regular"`, `22–24px`
+  - Feature cards (`Today`, `Intake`): `weight="duotone"`, `26–28px`
+  - Primary actions: `weight="fill"` or `weight="bold"`, `18–20px`
+  - Controls & forms: `weight="regular"` or `weight="bold"`, `18–20px`
+
+## Layout, Cards & Accessibility
+
+- **Rhythm & Targets**: 4px rhythm, `44px` minimum icon/link touch targets (`.icon`, `.inline-action`, `.chip`), `48px` inputs, `54px` primary actions, `26px` card radius, `15px` control radius.
+- **Navigation**: 5-destination architecture (`Today`, `Routine`, `Intake`, `Progress`, `Settings`) with mobile floating bottom bar, tablet rail (`768–1023px`), and collapsible desktop sidebar (`1024px+`).
+- **Accessibility**: Visually-hidden `.skip-link` (`Skip to content`), single `<h1>` per view, visible `3px` `:focus-visible` outlines, reduced-motion support (`prefers-reduced-motion` + `p.reduce`), and corresponding buttons for every swipe.
+- **Microcopy**: Confident, supportive, concise, sentence case, zero guilt-inducing missed-day language, zero fabricated achievements.

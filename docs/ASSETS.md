@@ -7,7 +7,7 @@ RepDB preview excluded under CC BY-NC 4.0. See https://repdb.co/exercise-animati
 | Asset | Origin and author | License and redistribution | Location |
 | --- | --- | --- | --- |
 | Fitreak mark and app icons | Original work for this project | Project-controlled, no third-party attribution | src/shared/ui.tsx, scripts/icons.mjs, public/icons |
-| Nine movement diagrams | Original Fitreak SVG key poses and text | Project-controlled. Illustrative only, no anatomical certification | src/features/catalog.ts, src/shared/Demo.tsx |
+| Thirty-one movement diagrams | Original Fitreak SVG key poses, equipment silhouettes, muscle highlights, and guidance | Project-controlled. Illustrative only, no anatomical certification | src/features/catalog.ts, src/shared/Demo.tsx, docs/EXERCISE_MEDIA_MANIFEST.md |
 | Liquid waves, score graphics, charts | Original Fitreak CSS and SVG | Project-controlled | src/features/Water.tsx, src/index.css, src/shared |
 | Audio cues | Original synthesized Web Audio effects | Project-controlled, no samples or music | src/shared/feedback.ts |
 | Inter Variable Latin | Inter Project Authors via Fontsource | SIL OFL 1.1, redistribute with notice | node_modules/@fontsource-variable/inter, public/licenses/inter.txt |
