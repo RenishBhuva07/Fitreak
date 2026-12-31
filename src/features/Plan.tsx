@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useFit } from '../app/context'
 import { days, weekday, type Move } from '../shared/model'
-import { Button, Field, Header, Num, Tabs, Confirm } from '../shared/ui'
+import { Button, Confirm, Field, Header, Num, Select, Tabs } from '../shared/ui'
 import { starterExerciseNames, starterMove } from './starterRoutine'
 import { catalog } from './catalog'
 function Editor({ day }: { day: number }) {
@@ -73,21 +73,17 @@ function Editor({ day }: { day: number }) {
           </div>
         </section>
       ))}
-      <label>
-        Exercise
-        <select value={name} onChange={(e) => title(e.target.value)}>
-          {starterExerciseNames.map((exercise) => (
-            <option key={exercise} value={exercise}>
-              {exercise}
-            </option>
-          ))}
-          {catalog.map((x) => (
-            <option key={x.name} value={x.name}>
-              {x.name} · {x.group}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="Exercise"
+        value={name}
+        onChange={title}
+        searchable
+        options={catalog.map((x) => ({
+          value: x.name,
+          label: x.name,
+          description: x.group,
+        }))}
+      />
       <button
         type="button"
         onClick={() =>
@@ -102,18 +98,38 @@ function Editor({ day }: { day: number }) {
         Add exercise
       </button>
       <Button className="primary">Save plan</Button>
-      <Link to="/exercises">Browse demonstrations</Link>
+      <Link className="button" to="/exercises">
+        Browse demonstrations
+      </Link>
     </form>
   )
 }
 export default function Plan() {
   const [day, set] = useState(weekday(useFit().today) % 6)
+  const [dir, setDir] = useState(1)
+  function changeDay(next: number) {
+    if (next === day) return
+    setDir(next > day ? 1 : -1)
+    set(next)
+  }
   return (
     <>
       <Header title="Training plan" to="/workout" />
-      <Tabs options={days.slice(0, 6).map((x) => x.slice(0, 3))} value={day} change={set} />
+      <Tabs
+        id="plan-days"
+        options={days.slice(0, 6).map((x) => x.slice(0, 3))}
+        value={day}
+        change={changeDay}
+      />
       {days.slice(0, 6).map((d, i) => (
-        <div key={d} hidden={day !== i}>
+        <div
+          key={d}
+          role="tabpanel"
+          id={`plan-days-panel-${i}`}
+          aria-labelledby={`plan-days-tab-${i}`}
+          hidden={day !== i}
+          className={day === i ? `tab-switch ${dir < 0 ? 'back' : 'forward'}` : undefined}
+        >
           <Editor day={i} />
         </div>
       ))}

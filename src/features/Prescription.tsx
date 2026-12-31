@@ -11,32 +11,18 @@ export default function Prescription({
   if (move.kind === 'run')
     return (
       <div className="grid">
-        {(['seconds', 'speed', 'incline'] as const).map((key) => (
-          <Num
-            key={key}
-            required={key === 'seconds'}
-            label={
-              { seconds: 'Duration (minutes)', speed: 'Speed (km/h)', incline: 'Incline (%)' }[key]
-            }
-            min={key === 'incline' ? -100 : key === 'seconds' ? 0.01 : 0}
-            value={
-              key === 'seconds'
-                ? move.seconds == null
-                  ? ''
-                  : move.seconds / 60
-                : (move[key] ?? '')
-            }
-            onChange={(e) =>
-              change({
-                ...move,
-                [key]:
-                  e.target.value === ''
-                    ? null
-                    : e.target.valueAsNumber * (key === 'seconds' ? 60 : 1),
-              })
-            }
-          />
-        ))}
+        <Num
+          required
+          label="Duration (minutes)"
+          min={0.01}
+          value={move.seconds == null ? '' : move.seconds / 60}
+          onChange={(e) =>
+            change({
+              ...move,
+              seconds: e.target.value === '' ? null : e.target.valueAsNumber * 60,
+            })
+          }
+        />
       </div>
     )
   const series = move.series ?? []

@@ -1,16 +1,11 @@
 import { useState } from 'react'
+import type { Cue } from '../app/context'
 import { Button, Sheet } from '../shared/ui'
 import type { Move } from '../shared/model'
 import Prescription from './Prescription'
 
 export function PrescriptionSummary({ move }: { move: Move }) {
-  if (move.kind === 'run')
-    return (
-      <p>
-        {(move.seconds ?? 0) / 60} min{move.speed != null && ' · ' + move.speed + ' km/h'}
-        {move.incline != null && ' · ' + move.incline + '% incline'}
-      </p>
-    )
+  if (move.kind === 'run') return <p>{(move.seconds ?? 0) / 60} min</p>
   return (
     <ol>
       {move.series?.map((set, i) => (
@@ -27,7 +22,7 @@ export function SessionPrescription({
   save,
 }: {
   move: Move
-  save: (move: Move) => Promise<boolean>
+  save: (move: Move, cue?: Cue) => Promise<boolean>
 }) {
   const [draft, setDraft] = useState<Move | null>(null)
   return (
@@ -38,7 +33,11 @@ export function SessionPrescription({
           <form
             onSubmit={async (e) => {
               e.preventDefault()
-              if (await save(draft)) setDraft(null)
+              const weightChanged =
+                draft.kind === 'strength' &&
+                JSON.stringify(draft.series?.map((s) => s.kg)) !==
+                  JSON.stringify(move.series?.map((s) => s.kg))
+              if (await save(draft, weightChanged ? 'weight' : 'action')) setDraft(null)
             }}
           >
             <Prescription move={draft} change={setDraft} />

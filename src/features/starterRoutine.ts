@@ -88,8 +88,6 @@ export function starterMove(name: string): Move {
       reps: null,
       kg: null,
       seconds: 900,
-      speed: null,
-      incline: null,
     }
   return {
     name,
