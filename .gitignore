@@ -43,3 +43,4 @@ supabase/.branches/
 # Generated audit and coverage outputs
 docs/audit-screens/
 coverage/
+.screenshots/

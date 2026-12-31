@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 const files = [
   '/index.html',
   '/manifest.webmanifest',
+  '/manifest-volt.webmanifest',
   ...readdirSync(out + '/assets')
     .filter((x) => /\.(js|css|woff2)$/.test(x))
     .map((x) => '/assets/' + x),
