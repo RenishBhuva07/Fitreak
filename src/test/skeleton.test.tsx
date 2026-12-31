@@ -48,7 +48,7 @@ describe('RouteSkeleton architecture', () => {
     ['/progress/report', '.skeleton-hero'],
     ['/settings', '.skeleton-list-item'],
     ['/profile', '.skeleton-hero'],
-    ['/profile/edit', '.profile-form-grid'],
+    ['/profile/edit', '.edit-profile-sections'],
     ['/notifications', '.skeleton-hero'],
     ['/onboarding', '.center'],
   ])('renders route-specific skeleton for %s', (pathname, expectedSelector) => {

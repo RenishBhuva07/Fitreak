@@ -333,7 +333,7 @@ describe('Profile and Edit Profile separation', () => {
 
     await user.click(screen.getByRole('link', { name: 'Back' }))
     expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    await user.click(screen.getByRole('button', { name: 'Continue editing' }))
 
     await user.click(saveBtn)
     expect(save).toHaveBeenCalledWith(
