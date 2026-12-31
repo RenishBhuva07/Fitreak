@@ -1,31 +1,72 @@
 import { useState } from 'react'
 import { db } from '../services/db'
-import { Brand, Field } from '../shared/ui'
+import { Brand, Field, PasswordField } from '../shared/ui'
+import { friendlyAuthError } from './authErrors'
+
+function readLinkError(): string {
+  const params = new URLSearchParams(location.search)
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''))
+  const desc = params.get('error_description') || hash.get('error_description')
+  const code = params.get('error') || hash.get('error')
+  if (desc || code) {
+    return friendlyAuthError(desc || code || 'expired')
+  }
+  return ''
+}
+
 export default function Auth({
   reset = false,
+  notice = '',
   complete,
 }: {
   reset?: boolean
+  notice?: string
   complete?: () => void
 }) {
-  const [mode, set] = useState(reset ? 'New password' : 'Sign in'),
-    [message, msg] = useState(''),
-    [busy, lock] = useState(false)
-  const signup = mode === 'Create account',
-    forgot = mode === 'Reset password'
+  const [mode, set] = useState(reset ? 'New password' : 'Sign in')
+  const [message, msg] = useState(() => notice || readLinkError())
+  const [isError, setIsError] = useState(() => Boolean(!notice && readLinkError()))
+  const [busy, lock] = useState(false)
+  const [pendingEmail, setPendingEmail] = useState('')
+
+  const activeMode = reset ? 'New password' : mode
+  const signup = activeMode === 'Create account'
+  const forgot = activeMode === 'Reset password'
+
+  async function resendConfirmation() {
+    if (busy || !pendingEmail || !db) return
+    lock(true)
+    setIsError(false)
+    try {
+      const { error } = await db.auth.resend({
+        type: 'signup',
+        email: pendingEmail,
+        options: { emailRedirectTo: location.origin },
+      })
+      if (error) throw error
+      msg('Confirmation email resent. Check your inbox.')
+    } catch (err) {
+      setIsError(true)
+      msg(friendlyAuthError(err))
+    } finally {
+      lock(false)
+    }
+  }
+
   return (
     <main className="center">
       <Brand />
-      <h1>{mode}</h1>
+      <h1>{activeMode}</h1>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
           if (busy) return
-          const f = new FormData(e.currentTarget),
-            email = String(f.get('email')).trim(),
-            password = String(f.get('password'))
+          const f = new FormData(e.currentTarget)
+          const email = String(f.get('email') ?? '').trim()
+          const password = String(f.get('password') ?? '')
           lock(true)
           msg('')
+          setIsError(false)
           try {
             const auth = db!.auth
             const res = reset
@@ -42,10 +83,17 @@ export default function Auth({
                     })
                   : await auth.signInWithPassword({ email, password })
             if (res.error) throw res.error
-            if (reset) complete?.()
-            else if (signup || forgot) msg('Check your email for a link.')
-          } catch {
-            msg('Couldn’t complete this request. Check your details and connection, then retry.')
+            if (reset) {
+              complete?.()
+            } else if (signup) {
+              setPendingEmail(email)
+              msg('Check your email for a confirmation link.')
+            } else if (forgot) {
+              msg('If an account exists for that email, a reset link has been sent.')
+            }
+          } catch (err) {
+            setIsError(true)
+            msg(friendlyAuthError(err))
           } finally {
             lock(false)
           }
@@ -62,30 +110,40 @@ export default function Auth({
           />
         )}
         {!forgot && (
-          <Field
+          <PasswordField
             label="Password"
             name="password"
-            type="password"
             minLength={signup || reset ? 8 : 1}
-            pattern={undefined}
             autoComplete={signup || reset ? 'new-password' : 'current-password'}
           />
         )}
         <button disabled={busy} className="primary">
-          {busy ? 'Please wait…' : mode}
+          {busy ? 'Please wait…' : activeMode}
         </button>
       </form>
-      <p role="status">{message}</p>
+      {message && (
+        <p role={isError ? 'alert' : 'status'} className={isError ? 'toast failure' : ''}>
+          {message}
+        </p>
+      )}
+      {signup && pendingEmail && (
+        <button type="button" disabled={busy} onClick={resendConfirmation}>
+          Resend confirmation email
+        </button>
+      )}
       {!reset &&
         ['Sign in', 'Create account', 'Reset password']
           .filter((x) => x !== mode)
           .map((x) => (
             <button
+              type="button"
               disabled={busy}
               key={x}
               onClick={() => {
                 set(x)
                 msg('')
+                setIsError(false)
+                setPendingEmail('')
               }}
             >
               {x}

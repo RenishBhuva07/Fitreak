@@ -1,47 +1,86 @@
-import { lazy, Suspense, useLayoutEffect } from 'react'
-import { Routes, Route, Navigate, NavLink, useLocation, useNavigationType } from 'react-router'
-import { House, Dumbbell, ChartNoAxesCombined, UserRound } from 'lucide-react'
+import { Component, lazy, Suspense, useLayoutEffect, type ReactNode } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router'
 import { useFit } from './context'
-import { Skeleton } from '../shared/ui'
+import AppShell from './AppShell'
+import { RouteSkeleton, State } from '../shared/ui'
+
 const modules = import.meta.glob<{ default: React.ComponentType }>('../features/*.tsx')
+
 const routes = Object.entries({
   '/onboarding': 'Onboarding',
   '/today': 'Today',
   '/workout': 'Workout',
+  '/routine': 'Workout',
   '/workout/plan': 'Plan',
   '/workout/session': 'Session',
   '/workout/summary': 'Session',
   '/exercises': 'Library',
+  '/exercises/:exerciseId': 'ExerciseDetail',
+  '/intake': 'Intake',
   '/treadmill': 'Treadmill',
   '/water': 'Water',
   '/nutrition': 'Nutrition',
   '/supplements': 'Supplements',
   '/weight': 'Weight',
   '/progress': 'Progress',
+  '/progress/report': 'WeeklyReport',
   '/profile': 'Profile',
-  '/settings': 'Profile',
+  '/profile/edit': 'EditProfile',
+  '/settings': 'Settings',
   '/notifications': 'Notifications',
 }).map(([path, name]) => ({ path, Page: lazy(modules['../features/' + name + '.tsx']) }))
-const nav = [
-  ['Today', House],
-  ['Workout', Dumbbell],
-  ['Progress', ChartNoAxesCombined],
-  ['Profile', UserRound],
-] as const
+
+class RouteBoundary extends Component<
+  { resetKey: string; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false })
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <State title="Couldn’t load this screen">
+          <p>Check your connection and retry.</p>
+          <button type="button" className="primary" onClick={() => location.reload()}>
+            Reload
+          </button>
+        </State>
+      )
+    }
+    return this.props.children
+  }
+}
+
 export default function Screens() {
-  const { p } = useFit(),
-    { pathname } = useLocation(),
-    back = useNavigationType() === 'POP'
+  const { p } = useFit()
+  const { pathname } = useLocation()
+  const back = useNavigationType() === 'POP'
   const setup = p.step < 11
+
   useLayoutEffect(() => {
-    window.scrollTo(0, 0)
+    const hasSavedLibraryScroll =
+      pathname === '/exercises' &&
+      typeof sessionStorage !== 'undefined' &&
+      sessionStorage.getItem('fitreak:library-scroll') !== null
+    if (!hasSavedLibraryScroll) {
+      window.scrollTo(0, 0)
+    }
     document.querySelector('main')?.focus()
-    document.title = 'Fitreak · ' + pathname.split('/').pop()
+    const slug = pathname.split('/').filter(Boolean).pop() || 'today'
+    document.title = 'Fitreak · ' + slug
   }, [pathname])
+
   return (
-    <>
-      <main tabIndex={-1} key={pathname} className={back ? 'back' : 'forward'}>
-        <Suspense fallback={<Skeleton />}>
+    <AppShell directionClass={back ? 'back' : 'forward'}>
+      <RouteBoundary resetKey={pathname}>
+        <Suspense fallback={<RouteSkeleton pathname={pathname} />}>
           <Routes>
             {routes
               .filter((r) => setup === (r.path === '/onboarding'))
@@ -51,17 +90,7 @@ export default function Screens() {
             <Route path="*" element={<Navigate replace to={setup ? '/onboarding' : '/today'} />} />
           </Routes>
         </Suspense>
-      </main>
-      {!setup && !['/workout/session', '/workout/summary', '/water'].includes(pathname) && (
-        <nav>
-          {nav.map(([name, Icon]) => (
-            <NavLink key={name} to={'/' + name.toLowerCase()}>
-              <Icon size={23} />
-              {name}
-            </NavLink>
-          ))}
-        </nav>
-      )}
-    </>
+      </RouteBoundary>
+    </AppShell>
   )
 }

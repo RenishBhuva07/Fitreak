@@ -1,11 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+
+function hasOpenDialog(): boolean {
+  if (typeof document === 'undefined') return false
+  return Boolean(document.querySelector('dialog[open]'))
+}
+
 export default function Updates() {
   const [worker, set] = useState<ServiceWorker>()
+  const [dirtyPath, setDirtyPath] = useState<string | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const { pathname } = useLocation()
+  const dirty = dirtyPath === pathname
+  const userRequested = useRef(false)
+
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
-    let updating = false
     function reload() {
-      if (updating) location.reload()
+      if (userRequested.current) location.reload()
     }
     navigator.serviceWorker.addEventListener('controllerchange', reload)
     navigator.serviceWorker
@@ -13,7 +25,6 @@ export default function Updates() {
       .then((r) => {
         function offer() {
           if (r.waiting && navigator.serviceWorker.controller) {
-            updating = true
             set(r.waiting)
           }
         }
@@ -28,7 +39,51 @@ export default function Updates() {
       .catch(() => {})
     return () => navigator.serviceWorker.removeEventListener('controllerchange', reload)
   }, [])
-  return worker ? (
-    <button onClick={() => worker.postMessage('activate')}>Update Fitreak and reload</button>
-  ) : null
+
+  useEffect(() => {
+    if (!worker) return
+    const onInput = (e: Event) => {
+      const target = e.target as HTMLElement | null
+      if (!target) return
+      const form = target.closest('form')
+      if (!form) return
+      if (target instanceof HTMLInputElement && target.type === 'search') return
+      setDirtyPath(pathname)
+    }
+    const onSubmit = () => setDirtyPath(null)
+    const syncDialog = () => setDialogOpen(hasOpenDialog())
+    syncDialog()
+    const observer = new MutationObserver(syncDialog)
+    observer.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+      childList: true,
+    })
+    document.addEventListener('input', onInput, true)
+    document.addEventListener('change', onInput, true)
+    document.addEventListener('submit', onSubmit, true)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('input', onInput, true)
+      document.removeEventListener('change', onInput, true)
+      document.removeEventListener('submit', onSubmit, true)
+    }
+  }, [worker, pathname])
+
+  // Defer update prompt during active workout execution, open dialogs, or unsaved form drafts.
+  if (!worker || pathname.startsWith('/workout/session') || dirty || dialogOpen) return null
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (dirty || hasOpenDialog()) return
+        userRequested.current = true
+        worker.postMessage('activate')
+      }}
+    >
+      Update Fitreak and reload
+    </button>
+  )
 }

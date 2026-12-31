@@ -1,18 +1,40 @@
 import { starterPlans } from '../features/starterRoutine'
 import { due } from '../shared/reminders'
-import { useState, useEffect, useRef, useLayoutEffect } from 'react'
+import { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react'
+import { useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { db, read, write } from '../services/db'
+import { db, read, saveProfileWithGoalHistory, write } from '../services/db'
+import {
+  clearPendingGoal,
+  clearPendingWrite,
+  readPendingGoal,
+  readPendingWrite,
+  reconcilePendingWrite,
+  writePendingGoal,
+  writePendingWrite,
+} from './pendingWrites'
 import { local, blank, type Data } from '../shared/model'
 import { feedback, stopFeedback, unlock } from '../shared/feedback'
-import { Brand, Skeleton, State } from '../shared/ui'
+import { APPEARANCE_EVENT, applyThemeAttributes, readAppearance, readTheme } from '../shared/theme'
+import { AuthSkeleton, Brand, RouteSkeleton, State } from '../shared/ui'
 import { Context, type Store } from './context'
+import AppShell from './AppShell'
 import Auth from './Auth'
 import Screens from './Routes'
 
+function hasStoredSession(): boolean {
+  try {
+    return Object.keys(localStorage).some(
+      (k) => k.startsWith('sb-') && k.endsWith('-auth-token') && Boolean(localStorage.getItem(k)),
+    )
+  } catch {
+    return false
+  }
+}
+
 function Workspace({ user }: { user: string }) {
-  const client = useQueryClient(),
-    key = ['account', user]
+  const client = useQueryClient()
+  const key = useMemo(() => ['account', user], [user])
   const query = useQuery({ queryKey: key, queryFn: read, retry: 1, staleTime: 15000 })
   const [busy, lock] = useState(false),
     guard = useRef(false),
@@ -23,6 +45,44 @@ function Workspace({ user }: { user: string }) {
   const alerted = useRef('')
   const pending = useRef<{ key: string; id: string } | undefined>(undefined)
   const [failure, failed] = useState('')
+  const reconcilingGoal = useRef(false)
+  useEffect(() => {
+    if (!data) return
+    reconcilePendingWrite(user, data)
+    const pendingGoal = readPendingGoal(user)
+    if (!pendingGoal || reconcilingGoal.current) return
+    const alreadySaved = data.goal_history?.some(
+      (g) =>
+        g.day === pendingGoal.day &&
+        g.water === pendingGoal.water &&
+        g.calories === pendingGoal.calories,
+    )
+    if (alreadySaved) {
+      clearPendingGoal(user)
+      return
+    }
+    reconcilingGoal.current = true
+    void write('goal_history', pendingGoal, today, user)
+      .then((goalRow) => {
+        clearPendingGoal(user)
+        client.setQueryData<Data>(key, (prev) =>
+          prev
+            ? {
+                ...prev,
+                goal_history: [goalRow, ...(prev.goal_history ?? [])].sort(
+                  (a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at),
+                ),
+              }
+            : prev,
+        )
+      })
+      .catch(() => {
+        /* retry on next load */
+      })
+      .finally(() => {
+        reconcilingGoal.current = false
+      })
+  }, [data, user, today, client, key])
   useEffect(() => {
     function check() {
       if (document.hidden || !query.data) return
@@ -41,22 +101,21 @@ function Workspace({ user }: { user: string }) {
     const root = document.documentElement
     if (!data) return
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const colorScheme = matchMedia('(prefers-color-scheme: light)')
     const sync = () => {
-      root.dataset.reduce = String(motion.matches || p.reduce)
+      root.dataset.reduce = String(motion.matches)
+      applyThemeAttributes(readAppearance(), p.theme)
     }
     sync()
     motion.addEventListener('change', sync)
-    root.dataset.theme = p.theme
-    document
-      .querySelector('meta[name=theme-color]')
-      ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
-    try {
-      localStorage.setItem('theme', p.theme)
-    } catch {
-      /* storage blocked */
+    colorScheme.addEventListener('change', sync)
+    window.addEventListener(APPEARANCE_EVENT, sync)
+    return () => {
+      motion.removeEventListener('change', sync)
+      colorScheme.removeEventListener('change', sync)
+      window.removeEventListener(APPEARANCE_EVENT, sync)
     }
-    return () => motion.removeEventListener('change', sync)
-  }, [data, p.theme, p.reduce])
+  }, [data, p.theme])
   useEffect(() => {
     const refresh = () => {
       date(local())
@@ -77,9 +136,11 @@ function Workspace({ user }: { user: string }) {
     const timer = setTimeout(() => msg(''), 3600)
     return () => clearTimeout(timer)
   }, [message])
+  const { pathname } = useLocation()
+  const activeRoute = pathname === '/' ? '/today' : pathname
   if (!data)
     return query.isError ? (
-      <main>
+      <AppShell directionClass="">
         <State
           title={
             query.error.message === 'Access denied'
@@ -90,9 +151,11 @@ function Workspace({ user }: { user: string }) {
           <button onClick={() => query.refetch()}>Retry</button>
           <button onClick={() => db!.auth.signOut({ scope: 'local' })}>Sign out</button>
         </State>
-      </main>
+      </AppShell>
     ) : (
-      <Skeleton />
+      <AppShell directionClass="">
+        <RouteSkeleton pathname={activeRoute} />
+      </AppShell>
     )
   const applyStarter: Store['applyStarter'] = async (days, finish) => {
     if (guard.current || !navigator.onLine) return false
@@ -137,30 +200,104 @@ function Workspace({ user }: { user: string }) {
     if (p.sound) unlock()
     try {
       await client.cancelQueries({ queryKey: key })
-      // Retry an ambiguous insert with the same UUID so a lost response cannot double count.
+      // Retry an ambiguous insert with the same UUID across reloads so a lost response cannot double count.
       const signature = JSON.stringify([k, today, v])
+      const storedPending = !v.id ? readPendingWrite(user) : null
       const id =
-        v.id ?? (pending.current?.key === signature ? pending.current.id : crypto.randomUUID())
-      if (!v.id) pending.current = { key: signature, id }
-      const row = await write(k, { ...v, id }, today, user, remove)
+        v.id ??
+        (pending.current?.key === signature
+          ? pending.current.id
+          : storedPending?.signature === signature
+            ? storedPending.id
+            : crypto.randomUUID())
+      if (!v.id) {
+        pending.current = { key: signature, id }
+        writePendingWrite(user, {
+          id,
+          table: k,
+          signature,
+          createdAt: new Date().toISOString(),
+        })
+      }
+      const isGoalProfileUpdate =
+        k === 'profiles' &&
+        !remove &&
+        (v as Data['profiles'][number]).step === 11 &&
+        (v as Data['profiles'][number]).water > 0 &&
+        (v as Data['profiles'][number]).calories > 0 &&
+        (p.water !== (v as Data['profiles'][number]).water ||
+          p.calories !== (v as Data['profiles'][number]).calories ||
+          !(data.goal_history?.length))
+
+      let row: Data[typeof k][number]
+      let atomicGoalRow: Data['goal_history'][number] | null = null
+      if (isGoalProfileUpdate && v.id && v.version) {
+        const res = await saveProfileWithGoalHistory(v as Data['profiles'][number], today)
+        row = res.profile as unknown as Data[typeof k][number]
+        atomicGoalRow = res.goal_history
+        clearPendingGoal(user)
+      } else {
+        if (isGoalProfileUpdate) {
+          writePendingGoal(user, {
+            day: today,
+            water: (v as Data['profiles'][number]).water,
+            calories: (v as Data['profiles'][number]).calories,
+          })
+        }
+        row = (await write(k, { ...v, id }, today, user, remove)) as unknown as Data[typeof k][number]
+      }
       pending.current = undefined
+      if (!v.id) clearPendingWrite(user)
       client.setQueryData<Data>(key, (prev) => {
         if (!prev) return prev
         const others = prev[k].filter((r) => r.id !== row.id)
+        const nextGoalHistory = atomicGoalRow
+          ? [atomicGoalRow, ...(prev.goal_history ?? [])].sort(
+              (a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at),
+            )
+          : prev.goal_history
         return {
           ...prev,
+          goal_history: nextGoalHistory,
           [k]: remove
             ? others
             : [row, ...others].sort((a, b) => b.created_at.localeCompare(a.created_at)),
         }
       })
+      if (k === 'profiles' && !remove && isGoalProfileUpdate && !atomicGoalRow) {
+        const savedProfile = row as unknown as Data['profiles'][number]
+        try {
+          const goalRow = await write(
+            'goal_history',
+            { day: today, water: savedProfile.water, calories: savedProfile.calories },
+            today,
+            user,
+          )
+          clearPendingGoal(user)
+          client.setQueryData<Data>(key, (prev) =>
+            prev
+              ? {
+                  ...prev,
+                  goal_history: [goalRow, ...(prev.goal_history ?? [])].sort(
+                    (a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at),
+                  ),
+                }
+              : prev,
+          )
+        } catch {
+          /* pendingGoal remains in localStorage for automatic reconciliation */
+        }
+      }
       feedback(cue, p)
       msg(
         {
           error: 'Error',
+          start: 'Workout started',
           goal: 'Goal reached',
+          record: 'New personal best!',
           milestone: 'Streak milestone!',
           undo: 'Undone',
+          weight: 'Weight updated',
           done: 'Exercise complete',
           skip: 'Skipped',
           finish: 'Workout saved',
@@ -210,12 +347,23 @@ function Account({ user }: { user: string }) {
   )
 }
 function Gate() {
-  const [user, set] = useState<string | null>(),
-    [reset, recover] = useState(location.search.includes('reset=1'))
+  const { pathname } = useLocation()
+  const [user, set] = useState<string | null>()
+  const [reset, recover] = useState(location.search.includes('reset=1'))
+  const [authNotice, setAuthNotice] = useState('')
+  const prevUser = useRef<string | null | undefined>(undefined)
+
   useEffect(() => {
     if (!db) return
     const { data } = db.auth.onAuthStateChange((event, session) => {
-      set(session?.user.id ?? null)
+      const nextUser = session?.user.id ?? null
+      if (prevUser.current && !nextUser && event === 'SIGNED_OUT') {
+        setAuthNotice('You have been signed out.')
+      } else if (nextUser) {
+        setAuthNotice('')
+      }
+      prevUser.current = nextUser
+      set(nextUser)
       if (event === 'PASSWORD_RECOVERY') recover(true)
     })
     return () => data.subscription.unsubscribe()
@@ -232,14 +380,24 @@ function Gate() {
         </State>
       </main>
     )
-  if (user === undefined) return <Skeleton />
+  if (user === undefined) {
+    if (hasStoredSession()) {
+      return (
+        <AppShell directionClass="">
+          <RouteSkeleton pathname={pathname === '/' ? '/today' : pathname} />
+        </AppShell>
+      )
+    }
+    return <AuthSkeleton />
+  }
   if (!user || reset)
     return (
       <Auth
         reset={!!user && reset}
+        notice={authNotice}
         complete={() => {
           recover(false)
-          history.replaceState(null, '', '/')
+          history.replaceState(null, '', '/today')
         }}
       />
     )
@@ -267,6 +425,24 @@ export default function App() {
       status('Network unreachable')
     }
   }
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const colorScheme = matchMedia('(prefers-color-scheme: light)')
+    const sync = () => {
+      root.dataset.reduce = String(motion.matches)
+      applyThemeAttributes(readAppearance(), readTheme())
+    }
+    sync()
+    motion.addEventListener('change', sync)
+    colorScheme.addEventListener('change', sync)
+    window.addEventListener(APPEARANCE_EVENT, sync)
+    return () => {
+      motion.removeEventListener('change', sync)
+      colorScheme.removeEventListener('change', sync)
+      window.removeEventListener(APPEARANCE_EVENT, sync)
+    }
+  }, [])
   useEffect(() => {
     const sync = () => {
       set(!navigator.onLine)
