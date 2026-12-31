@@ -33,6 +33,7 @@ export type Food = { name: string; kcal: number; quantity: number; unit: string;
 export type Schedule = { from: string; days: number[]; times: string[] }
 export type RecordsByTable = {
   profiles: Profile
+  goal_history: { water: number; calories: number }
   plans: { weekday: number; name: string; items: Move[] }
   sessions: { name: string; items: Move[]; finished: string | null }
   recoveries: Record<never, never>
@@ -52,8 +53,8 @@ export type RecordsByTable = {
     minutes: number
     kcal: number
     distance: number | null
-    speed: number | null
-    incline: number | null
+    speed?: number | null
+    incline?: number | null
   }
 }
 export type Table = keyof RecordsByTable
@@ -82,6 +83,18 @@ export type Database = {
           finish_onboarding: boolean
         }
         Returns: undefined
+      }
+      save_profile_with_goal_history: {
+        Args: {
+          profile_id: string
+          expected_version: number
+          goal_day: string
+          fields: Partial<Profile>
+        }
+        Returns: {
+          profile: Row<'profiles'>
+          goal_history: Row<'goal_history'> | null
+        }
       }
       snapshot: { Args: Record<never, never>; Returns: Data }
     }

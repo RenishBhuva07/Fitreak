@@ -26,8 +26,6 @@ export function parse(text: string) {
     minutes,
     kcal: get('calories|kcal|cal', 'kcal|calories|cal'),
     distance: /\b(mi|miles|mph)\b/.test(s) ? undefined : get('distance|dist', 'km(?!/)'),
-    speed: /mph/.test(s) ? undefined : get('speed', 'km/h|kph'),
-    incline: get('incline', 'percent'),
     candidates: s
       .match(/\d+(?:[.:]\d+)*/g)
       ?.slice(0, 20)
