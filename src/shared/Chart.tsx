@@ -47,7 +47,7 @@ export function Chart({
             }
           >
             {[4, 52, 100].map((y) => (
-              <path key={y} d={'M0 ' + y + 'H300'} stroke="currentColor" opacity=".18" />
+              <path key={y} d={'M0 ' + y + 'H300'} stroke="var(--muted)" opacity=".22" />
             ))}
             {line && (
               <polyline

@@ -1,37 +1,48 @@
 import {
+  useId,
   useLayoutEffect,
   useEffect,
   useRef,
   useState,
   type ComponentProps,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, Eye, EyeSlash, X } from '@phosphor-icons/react'
+import { LayoutGroup, motion } from 'motion/react'
 import { useFit } from '../app/context'
 import { percent } from './model'
+import { DatePicker } from './Pickers'
 type Kids = { children: ReactNode }
+export function BrandMark({ width = 36, height = 32 }: { width?: number; height?: number }) {
+  return (
+    <svg width={width} height={height} viewBox="0 0 36 32" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M1 29 11 3H35L32 10H17L10 29ZM15 29 21 14H30L27 21H24L21 29Z"
+      />
+    </svg>
+  )
+}
 export function Brand() {
   return (
     <div className="brand">
-      <svg width="36" height="32" viewBox="0 0 36 32" aria-hidden>
-        <path
-          fill="currentColor"
-          d="M1 29 11 3H35L32 10H17L10 29ZM15 29 21 14H30L27 21H24L21 29Z"
-        />
-      </svg>
+      <BrandMark />
       Fitreak
     </div>
   )
 }
-export function Skeleton() {
-  return (
-    <section role="status" className="skeleton">
-      <Brand />
-      Loading…
-    </section>
-  )
-}
+export { Skeleton, RouteSkeleton, AuthSkeleton } from './Skeleton'
+export { DatePicker, TimePicker, MonthPicker } from './Pickers'
+export { Select, type SelectOption } from './Select'
+export { Disclosure, type DisclosureVariant } from './Disclosure'
+export { StreakIcon, type StreakIconProps } from './StreakIcon'
+export {
+  ProfileAvatar,
+  type ProfileAvatarProps,
+  type ProfileAvatarVariant,
+} from './ProfileAvatar'
 export function State({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <section className="panel">
@@ -46,14 +57,16 @@ export function Header({
   children,
 }: {
   title: string
-  to?: string
+  to?: string | null
   children?: ReactNode
 }) {
   return (
     <header>
-      <Link className="icon" aria-label="Back" to={to}>
-        <ArrowLeft />
-      </Link>
+      {to !== null && (
+        <Link className="icon" aria-label="Back" to={to}>
+          <ArrowLeft size={20} weight="bold" />
+        </Link>
+      )}
       <h1>{title}</h1>
       {children}
     </header>
@@ -77,6 +90,37 @@ export function Field({ label, ...props }: ComponentProps<'input'> & { label: st
         {...props}
       />
     </label>
+  )
+}
+export function PasswordField({
+  label,
+  ...props
+}: Omit<ComponentProps<'input'>, 'type'> & { label: string }) {
+  const [visible, setVisible] = useState(false)
+  const id = `pw-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+  return (
+    <div className="stack" style={{ gap: '7px' }}>
+      <label htmlFor={id}>{label}</label>
+      <div className="password-wrap">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          required
+          name={label}
+          maxLength={128}
+          {...props}
+        />
+        <button
+          type="button"
+          className="password-toggle"
+          aria-label={visible ? 'Hide characters' : 'Show characters'}
+          aria-pressed={visible}
+          onClick={() => setVisible((v) => !v)}
+        >
+          {visible ? <EyeSlash size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+    </div>
   )
 }
 export function Num(props: ComponentProps<typeof Field>) {
@@ -104,33 +148,68 @@ export function Tabs({
   options,
   value,
   change,
+  id,
 }: {
   options: string[]
   value: number
   change: (n: number) => void
+  id?: string
 }) {
+  const groupId = useId()
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const reduce =
+    typeof document !== 'undefined' && document.documentElement.dataset.reduce === 'true'
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, i: number) {
+    let next = -1
+    if (e.key === 'ArrowRight') next = (i + 1) % options.length
+    else if (e.key === 'ArrowLeft') next = (i - 1 + options.length) % options.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = options.length - 1
+    if (next === -1) return
+    e.preventDefault()
+    change(next)
+    tabRefs.current[next]?.focus()
+  }
   return (
-    <div className="tabs">
-      {options.map((x, i) => (
-        <button type="button" aria-pressed={i === value} key={x} onClick={() => change(i)}>
-          {x}
-        </button>
-      ))}
-    </div>
+    <LayoutGroup id={groupId}>
+      <div className="tabs" role="tablist">
+        {options.map((x, i) => {
+          const active = i === value
+          return (
+            <button
+              ref={(el) => {
+                tabRefs.current[i] = el
+              }}
+              type="button"
+              role="tab"
+              id={id ? `${id}-tab-${i}` : undefined}
+              aria-controls={id ? `${id}-panel-${i}` : undefined}
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              className={active ? 'tab-btn active' : 'tab-btn'}
+              key={x}
+              onClick={() => change(i)}
+              onKeyDown={(e) => onKeyDown(e, i)}
+            >
+              {active && (
+                <motion.span
+                  layoutId="tab-pill"
+                  className="tab-indicator"
+                  transition={
+                    reduce ? { duration: 0 } : { duration: 0.2, ease: [0.23, 1, 0.32, 1] }
+                  }
+                />
+              )}
+              <span className="tab-label">{x}</span>
+            </button>
+          )
+        })}
+      </div>
+    </LayoutGroup>
   )
 }
 export function DateSelect({ value, change }: { value: string; change: (d: string) => void }) {
-  return (
-    <Field
-      type="date"
-      label="Date"
-      max={useFit().today}
-      value={value}
-      onChange={(e) => {
-        if (e.target.validity.valid) change(e.target.value)
-      }}
-    />
-  )
+  return <DatePicker label="Date" max={useFit().today} value={value} onChange={change} />
 }
 export function Metric({ value, unit }: { value: number; unit?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -184,9 +263,9 @@ export function Ring({ value, total, children }: { value: number; total: number 
             cy="50"
             pathLength="100"
             fill="none"
-            stroke="currentColor"
+            stroke={i ? 'currentColor' : 'var(--muted)'}
             strokeWidth="9"
-            opacity={i ? 1 : 0.15}
+            opacity={i ? 1 : 0.2}
             strokeLinecap="round"
             strokeDasharray="100"
             strokeDashoffset={i ? 100 - Math.min(100, percent(value, total)) : 0}
@@ -256,16 +335,28 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
     </dialog>
   )
 }
-export function Confirm({ label, act }: { label: string; act: () => void }) {
+export function Confirm({
+  label,
+  act,
+  className,
+  icon,
+}: {
+  label: string
+  act: () => void
+  className?: string
+  icon?: ReactNode
+}) {
   const [open, set] = useState(false)
   return (
     <>
-      <Button type="button" onClick={() => set(true)}>
+      <Button type="button" className={className} onClick={() => set(true)}>
+        {icon}
         {label}
       </Button>
       {open && (
         <Sheet title={label + '?'} close={() => set(false)}>
           <Button
+            className={className}
             onClick={() => {
               set(false)
               act()
