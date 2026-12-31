@@ -77,6 +77,31 @@ insert into intakes(day,supplement_id,slot) values ('2026-01-01','00000000-0000-
     )
     expect((await db.query('select step from profiles')).rows).toEqual([{ step: 11 }])
     expect((await db.query("select snapshot()->'water' as logs")).rows).toEqual([{ logs: [] }])
+    await db.exec(
+      "insert into goal_history(day,created_at,water,calories) values('2026-01-01','2026-01-01T08:00:00Z',2000,2200),('2026-01-02','2026-01-02T08:00:00Z',2500,2200),('2026-01-02','2026-01-02T18:00:00Z',3000,2400)",
+    )
+    const goals = await db.query<{ logs: Array<{ day: string; water: number }> }>(
+      "select snapshot()->'goal_history' as logs",
+    )
+    expect(goals.rows[0].logs[0].day).toBe('2026-01-02')
+    expect(goals.rows[0].logs[0].water).toBe(3000)
+    await db.exec("set test.uid='00000000-0000-4000-8000-000000000001'")
+    const prof = (await db.query<{ id: string; version: number }>('select id, version from profiles')).rows[0]
+    const atomic = await db.query<{ res: { profile: { water: number; version: number }; goal_history: { water: number; day: string } | null } }>(
+      'select public.save_profile_with_goal_history($1::uuid, $2, $3::date, $4::jsonb) as res',
+      [prof.id, prof.version, '2026-01-05', JSON.stringify({ water: 2800, calories: 2300 })],
+    )
+    expect(atomic.rows[0].res.profile.water).toBe(2800)
+    expect(atomic.rows[0].res.profile.version).toBe(prof.version + 1)
+    expect(atomic.rows[0].res.goal_history?.water).toBe(2800)
+    expect(atomic.rows[0].res.goal_history?.day).toBe('2026-01-05')
+    await expect(
+      db.query(
+        'select public.save_profile_with_goal_history($1::uuid, $2, $3::date, $4::jsonb)',
+        [prof.id, prof.version, '2026-01-05', JSON.stringify({ water: 3000 })],
+      ),
+    ).rejects.toThrow('Conflict')
+    await db.exec("set test.uid='00000000-0000-4000-8000-000000000002'")
     await expect(
       db.exec(
         "insert into water(user_id,day,ml) values('00000000-0000-4000-8000-000000000001','2026-01-01',10)",

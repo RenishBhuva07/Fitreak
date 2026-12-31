@@ -30,9 +30,9 @@ it('uses three independent editable sets and a single 15-minute run', () => {
       seconds: 900,
       reps: null,
       kg: null,
-      speed: null,
-      incline: null,
     })
+    expect(plan.items.at(-1)).not.toHaveProperty('speed')
+    expect(plan.items.at(-1)).not.toHaveProperty('incline')
   }
   const item = plans[0].items[0]
   const previous = {

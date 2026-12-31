@@ -16,6 +16,7 @@ async function fixture(page: Page, ready = false, loseStarterAcknowledgment = fa
   const data: Record<string, Record<string, unknown>[]> = Object.fromEntries(
     [
       'profiles',
+      'goal_history',
       'plans',
       'sessions',
       'recoveries',
@@ -95,6 +96,34 @@ async function fixture(page: Page, ready = false, loseStarterAcknowledgment = fa
       return reply(null)
     }
     if (key === 'snapshot') return reply(data)
+    if (key === 'save_profile_with_goal_history') {
+      const body = req.postDataJSON()
+      const prev = data.profiles.find((x) => x.id === body.profile_id)
+      if (!prev || prev.version !== body.expected_version) {
+        return route.fulfill({ status: 409, json: { message: 'Conflict' } })
+      }
+      const next = { ...prev, ...body.fields, version: (prev.version as number) + 1 }
+      data.profiles.splice(data.profiles.indexOf(prev), 1, next)
+      let goalRow: Record<string, unknown> | null = null
+      if (
+        next.step === 11 &&
+        (next.water as number) > 0 &&
+        (next.calories as number) > 0 &&
+        (next.water !== prev.water || next.calories !== prev.calories || !data.goal_history.length)
+      ) {
+        goalRow = {
+          id: crypto.randomUUID(),
+          user_id: id,
+          day: body.goal_day,
+          created_at: new Date().toISOString(),
+          version: 1,
+          water: next.water,
+          calories: next.calories,
+        }
+        data.goal_history.unshift(goalRow)
+      }
+      return reply({ profile: next, goal_history: goalRow })
+    }
     const rows = data[key]
     if (!rows) throw Error(key)
     const prev = rows.find((x) => 'eq.' + x.id === url.searchParams.get('id'))
@@ -198,15 +227,15 @@ test('account, onboarding, resume, undo and daily logs', async ({ page, context 
   await expect.poll(() => data.treadmill.length).toBe(1)
   await page.goto('/progress')
   await expect(page.getByText('1 workouts · 1 of 7 exercises done')).toBeVisible()
-  await page.goto('/settings')
+  await page.goto('/profile/edit')
   await fill('Display name', 'Jules')
   await context.setOffline(true)
   await expect(page.getByText('No internet')).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByLabel('Display name')).toHaveValue('Jules')
-  await click('Save profile')
+  await click('Save changes')
   await expect.poll(() => data.profiles[0].name).toBe('Jules')
-  await page.goto('/profile')
+  await page.goto('/settings')
   await click('Volt')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'volt')
   await click('Sign out')
@@ -223,12 +252,14 @@ test('responsive screens and accessibility', async ({ page }, info) => {
     'workout',
     'workout/plan',
     'exercises',
+    'intake',
     'water',
     'nutrition',
     'supplements',
     'weight',
     'treadmill',
     'progress',
+    'progress/report',
     'profile',
     'settings',
     'notifications',
@@ -272,11 +303,12 @@ test('drag, rapid cancellation, keyboard dialog and local OCR', async ({ page })
   }
   await drag(10)
   await expect(page.getByText('Exercise 1 of 4')).toBeVisible()
-  await drag(135)
-  await expect(page.getByText('Exercise 2 of 4')).toBeVisible()
   await drag(-135)
-  await expect(page.getByText('Exercise 3 of 4')).toBeVisible()
+  await expect(page.getByText('Exercise 2 of 4')).toBeVisible()
+  await drag(135)
+  await expect(page.getByText('Exercise 1 of 4')).toBeVisible()
   expect(data.sessions).toHaveLength(1)
+  expect((data.sessions[0].items as Array<{ result?: string }>).every((x) => !x.result)).toBe(true)
   await page.goto('/water')
   const button = page.getByRole('button', { name: 'Custom' })
   for (const wait of [84, 196]) {
@@ -391,7 +423,7 @@ test('existing account confirms missing days, retries setup and edits independen
   expect(data.plans).toHaveLength(5)
   expect(data.plans[0]).toEqual(oldPlan)
   await page.goto('/workout/plan')
-  await page.getByRole('button', { name: 'Mon', exact: true }).click()
+  await page.getByRole('tab', { name: 'Mon', exact: true }).click()
   await page
     .getByLabel('Set 2 weight (kg)', { exact: true })
     .filter({ visible: true })
@@ -401,7 +433,7 @@ test('existing account confirms missing days, retries setup and edits independen
   await page.getByRole('button', { name: 'Save plan' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Mon', exact: true }).click()
+  await page.getByRole('tab', { name: 'Mon', exact: true }).click()
   await expect(
     page.getByLabel('Set 2 weight (kg)', { exact: true }).filter({ visible: true }).first(),
   ).toHaveValue('17.5')

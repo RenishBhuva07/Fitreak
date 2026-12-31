@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router'
 import { Field, Metric, Skeleton, State, Tabs } from '../shared/ui'
 import { Context, type Store } from '../app/context'
 import { blank, type Data } from '../shared/model'
-import Profile from '../features/Profile'
+import Settings from '../features/Settings'
 import { feedback, stopFeedback, unlock } from '../shared/feedback'
 afterEach(cleanup)
 it('validates whitespace and uses keyboard controls', async () => {
@@ -24,8 +24,8 @@ it('validates whitespace and uses keyboard controls', async () => {
   await user.type(input, 'Ana')
   expect(input.checkValidity()).toBe(true)
   await user.tab()
-  await user.tab()
-  await user.keyboard('{Enter}')
+  expect(screen.getByRole('tab', { name: 'Week' }).getAttribute('aria-selected')).toBe('true')
+  await user.keyboard('{ArrowRight}')
   expect(toggle).toHaveBeenCalledWith(1)
 })
 it('exposes loading, error recovery and empty states', async () => {
@@ -68,7 +68,7 @@ it('requests independent theme and sound changes', async () => {
           } satisfies Store
         }
       >
-        <Profile />
+        <Settings />
       </Context.Provider>
     </MemoryRouter>,
   )

@@ -80,11 +80,13 @@ it('selects latest measurement without changing baseline', () => {
   ).toBe(65)
 })
 it('parses OCR and leaves ambiguity for review', () => {
-  expect(parse('TIME 1:10:30 CAL 234 SPEED 7,5')).toMatchObject({
+  const parsed = parse('TIME 1:10:30 CAL 234 SPEED 7,5')
+  expect(parsed).toMatchObject({
     minutes: 70.5,
     kcal: 234,
-    speed: 7.5,
   })
+  expect(parsed).not.toHaveProperty('speed')
+  expect(parsed).not.toHaveProperty('incline')
   expect(parse('12:30').minutes).toBe(12.5)
   expect(parse('123 45').kcal).toBeUndefined()
 })
