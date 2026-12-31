@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useFit } from '../app/context'
-import { Bar, Button, Confirm, Field, Header, Sheet, Switch } from '../shared/ui'
+import { Bar, Button, Confirm, Disclosure, Field, Header, Sheet, Switch } from '../shared/ui'
+import { ClockCounterClockwise } from '@phosphor-icons/react'
 import { Chart } from '../shared/Chart'
 import { days, percent, shift, type Row } from '../shared/model'
 import { doses } from '../shared/activity'
@@ -61,16 +62,21 @@ export default function Supplements() {
                   : [],
               )}
             />
-            <details>
-              <summary>Intake history</summary>
-              {data.intakes
-                .filter((x) => x.supplement_id === s.id)
-                .map((x) => (
-                  <p key={x.id}>
-                    {x.day} · {x.slot.slice(0, 5)}
-                  </p>
-                ))}
-            </details>
+            <Disclosure
+              variant="subtle"
+              icon={<ClockCounterClockwise size={16} aria-hidden="true" />}
+              title="Intake history"
+            >
+              <div className="stack">
+                {data.intakes
+                  .filter((x) => x.supplement_id === s.id)
+                  .map((x) => (
+                    <p key={x.id}>
+                      {x.day} · {x.slot.slice(0, 5)}
+                    </p>
+                  ))}
+              </div>
+            </Disclosure>
             {!s.archived && (
               <div className="actions">
                 <button onClick={() => set(s)}>Edit</button>

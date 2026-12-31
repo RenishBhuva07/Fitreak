@@ -1,23 +1,33 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { CalendarBlank, Minus, TrendDown, TrendUp } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { activity, done, doses } from '../shared/activity'
+import { activity, done, doses, eligibleDays, joinDay, qualifyingSessions } from '../shared/activity'
+import { liftingExercises, liftingSeries } from '../shared/progression'
+import { periodComparison } from '../shared/reports'
 import { days, on, percent, shift, sum, week, weekday } from '../shared/model'
-import { Header, Tabs, Field, Ring } from '../shared/ui'
+import { Header, MonthPicker, Ring, Select, Tabs } from '../shared/ui'
 import { Chart } from '../shared/Chart'
 export default function Progress() {
   const { data: d, today } = useFit(),
     a = activity(d, today),
     [tab, set] = useState(0),
-    [month, choose] = useState(today.slice(0, 7))
+    [month, choose] = useState(today.slice(0, 7)),
+    lifts = liftingExercises(d.sessions),
+    [lift, setLift] = useState('')
+  const selectedLift = lifts.includes(lift) ? lift : (lifts[0] ?? '')
   const first = month + '-01',
     calendar = Array.from({ length: 31 }, (_, i) => shift(first, i)).filter((x) =>
       x.startsWith(month),
     )
-  const range = (tab === 2 ? calendar : week(shift(today, -7 * tab))).filter((x) => x <= today)
-  const sessions = d.sessions.filter((x) => x.finished && range.includes(x.day)),
+  const start = joinDay(d, today)
+  const range = eligibleDays(start, today, tab === 2 ? calendar : week(shift(today, -7 * tab)))
+  const sessions = qualifyingSessions(d.sessions, range),
     items = sessions.flatMap((x) => x.items)
   const training = range.filter((x) => weekday(x) !== 6),
     trained = training.filter((x) => a.dates.has(x)).length
+  const anchor = tab === 1 ? shift(today, -7) : today
+  const comp = tab < 2 ? periodComparison(d, anchor, shift(anchor, -7), today) : null
   function chart(
     title: string,
     unit: string,
@@ -34,21 +44,33 @@ export default function Progress() {
   }
   return (
     <>
-      <Header title="Progress" />
-      <Tabs options={['This week', 'Last week', 'Month']} value={tab} change={set} />
+      <Header title="Progress" to={null}>
+        <Link className="button" to="/progress/report">
+          <CalendarBlank size={18} weight="bold" />
+          Weekly report
+        </Link>
+      </Header>
+      <Tabs
+        id="progress-range"
+        options={['This week', 'Last week', 'Month']}
+        value={tab}
+        change={set}
+      />
       {tab === 2 && (
-        <Field
+        <MonthPicker
           label="Month"
-          type="month"
           max={today.slice(0, 7)}
           value={month}
-          onChange={(e) => {
-            if (e.target.validity.valid && /^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value))
-              choose(e.target.value)
-          }}
+          onChange={choose}
         />
       )}
-      <div className="wide">
+      <div
+        className="wide tab-fade"
+        key={tab}
+        role="tabpanel"
+        id={`progress-range-panel-${tab}`}
+        aria-labelledby={`progress-range-tab-${tab}`}
+      >
         <section>
           <section className="hero">
             <h2>Current streak</h2>
@@ -83,10 +105,58 @@ export default function Progress() {
               {sessions.length} workouts · {done(items)} of {items.length} exercises done
             </p>
           </section>
+          {comp && (
+            <section className="panel stack" aria-label="Period comparison">
+              <h2>vs. previous week</h2>
+              {comp.hasPrevious ? (
+                <div className="grid">
+                  {[
+                    ['Adherence', comp.adherenceDelta, '%'],
+                    ['Workouts', comp.workoutsDelta, ''],
+                    ['Volume', comp.volumeDelta, ' kg'],
+                    ['Running', comp.runningMinutesDelta, ' min'],
+                  ].map(([label, delta, suffix]) => {
+                    const num = Number(delta)
+                    const Icon = num > 0 ? TrendUp : num < 0 ? TrendDown : Minus
+                    return (
+                      <div key={String(label)} className="row">
+                        <small>{label}</small>
+                        <strong className={num > 0 ? 'accent row' : 'row'}>
+                          <Icon size={16} weight="bold" />
+                          {num > 0 ? '+' : ''}
+                          {num}
+                          {suffix}
+                        </strong>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <small>Previous week has no eligible days to compare yet.</small>
+              )}
+            </section>
+          )}
           {chart('Workout completion', '%', (day) => {
             const moves = on(sessions, day).flatMap((x) => x.items)
             return moves.length ? percent(done(moves), moves.length) : undefined
           })}
+          {lifts.length > 0 && (
+            <section className="panel stack">
+              <Select
+                label="Lifting progression"
+                value={selectedLift}
+                onChange={setLift}
+                searchable={lifts.length > 8}
+                options={lifts.map((name) => ({ value: name, label: name }))}
+              />
+              <Chart
+                title={selectedLift + ' working weight'}
+                unit="kg"
+                line
+                points={liftingSeries(selectedLift, d.sessions)}
+              />
+            </section>
+          )}
           {chart('Treadmill time', 'min', (x) => sum(on(d.treadmill, x), (r) => r.minutes))}
           {chart('Treadmill expenditure', 'kcal', (x) => sum(on(d.treadmill, x), (r) => r.kcal))}
         </section>

@@ -1,7 +1,7 @@
 import { starterRoutine } from './starterRoutine'
 import { useState } from 'react'
 import { useFit } from '../app/context'
-import { Bar, Brand, Button, Field, Num, Switch } from '../shared/ui'
+import { Bar, Brand, Button, Field, Num, Switch, TimePicker } from '../shared/ui'
 import { days } from '../shared/model'
 const titles = [
   'Welcome to Fitreak',
@@ -109,14 +109,13 @@ export default function Onboarding() {
             <section>
               <p>Choose in-app reminder times or leave blank. Enable push later in Profile.</p>
               {(['Workout', 'Water', 'Sunday'] as const).map((k) => (
-                <Field
+                <TimePicker
                   key={k}
-                  type="time"
                   required={false}
                   label={k}
                   value={draft.alerts[k]}
-                  onChange={(e) =>
-                    set({ ...draft, alerts: { ...draft.alerts, [k]: e.target.value } })
+                  onChange={(val) =>
+                    set({ ...draft, alerts: { ...draft.alerts, [k]: val } })
                   }
                 />
               ))}

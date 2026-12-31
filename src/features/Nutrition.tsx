@@ -12,6 +12,7 @@ import {
   Sheet,
   Switch,
 } from '../shared/ui'
+import { goalForDay } from '../shared/activity'
 import { on, sum, type Food, type Row } from '../shared/model'
 export default function Nutrition() {
   const { data, p, today, save } = useFit(),
@@ -19,6 +20,7 @@ export default function Nutrition() {
     [edit, set] = useState<Row<'nutrition'> | null>(),
     [meal, open] = useState(false)
   const day = selected ?? today
+  const { calories: calorieGoal } = goalForDay(data.goal_history, p, day)
   const [invalid, warn] = useState(false)
   const logs = on(data.nutrition, day),
     kcal = sum(logs, (x) => x.kcal)
@@ -44,9 +46,9 @@ export default function Nutrition() {
       <Header title="Nutrition" />
       <section className="panel">
         <Metric value={kcal} unit="kcal" />
-        <Bar value={kcal} total={p.calories} />
+        <Bar value={kcal} total={calorieGoal} />
         <p>
-          {Math.max(0, p.calories - kcal)} remaining · Goal {p.calories} kcal
+          {Math.max(0, calorieGoal - kcal)} remaining · Goal {calorieGoal} kcal
         </p>
         <button className="primary" onClick={() => set(null)}>
           Add food

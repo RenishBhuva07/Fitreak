@@ -1,21 +1,55 @@
 import { useEffect, useRef, useState } from 'react'
+import { Camera, Image as ImageIcon, X } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import { Button, Header, Num, DateSelect } from '../shared/ui'
 import { Chart } from '../shared/Chart'
 import { week, sum, on } from '../shared/model'
-import { recognize, type parse } from '../services/recognition'
+import { recognize } from '../services/recognition'
+
+type DraftFields = Record<'minutes' | 'kcal' | 'distance', string>
+const EMPTY_DRAFT: DraftFields = { minutes: '', kcal: '', distance: '' }
+
 export default function Treadmill() {
   const { today, data, save } = useFit(),
     [selected, date] = useState<string>(),
-    [scan, set] = useState<Partial<ReturnType<typeof parse>>>({}),
+    [draft, setDraft] = useState<DraftFields>(EMPTY_DRAFT),
     [status, message] = useState(''),
     [reading, lock] = useState(false),
-    controller = useRef<AbortController | null>(null)
+    [menuOpen, setMenuOpen] = useState(false),
+    controller = useRef<AbortController | null>(null),
+    cameraInputRef = useRef<HTMLInputElement>(null),
+    fileInputRef = useRef<HTMLInputElement>(null),
+    fabWrapRef = useRef<HTMLDivElement>(null),
+    fabBtnRef = useRef<HTMLButtonElement>(null)
+
   const day = selected ?? today
   useEffect(() => () => controller.current?.abort(), [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (fabWrapRef.current && !fabWrapRef.current.contains(e.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setMenuOpen(false)
+        fabBtnRef.current?.focus({ preventScroll: true })
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
   async function read(file?: File) {
     if (!file) return
-    set({})
+    setMenuOpen(false)
     const c = new AbortController()
     controller.current = c
     lock(true)
@@ -28,7 +62,11 @@ export default function Treadmill() {
           c.signal.addEventListener('abort', () => reject(Error())),
         ),
       ])
-      set(result)
+      setDraft((prev) => ({
+        minutes: result.minutes != null ? String(result.minutes) : prev.minutes,
+        kcal: result.kcal != null ? String(result.kcal) : prev.kcal,
+        distance: result.distance != null ? String(result.distance) : prev.distance,
+      }))
       message(
         result.candidates
           ? 'Check units and values before saving. Detected numbers · ' + result.candidates
@@ -41,70 +79,40 @@ export default function Treadmill() {
       lock(false)
     }
   }
+
   return (
     <>
       <Header title="Treadmill" />
-      <div className="wide">
+      <div className="wide treadmill-page">
         <section>
-          {[true, false].map((camera) => (
-            <label key={String(camera)}>
-              {camera ? 'Scan Treadmill' : 'Choose a photo'}
-              <input
-                type="file"
-                accept="image/*"
-                disabled={reading}
-                capture={camera ? 'environment' : undefined}
-                onChange={(e) => {
-                  void read(e.target.files?.[0])
-                  e.target.value = ''
-                }}
-              />
-            </label>
-          ))}
-          <p role="status">
-            {status ||
-              'If camera access is blocked, choose a photo or enter manually. Photos stay on this device.'}
-          </p>
+          {status && <p role="status">{status}</p>}
           <form
-            key={status}
             onSubmit={async (e) => {
               e.preventDefault()
-              const form = e.currentTarget,
-                f = new FormData(form),
-                optional = (k: string) => (f.get(k) ? Number(f.get(k)) : null)
+              const optional = (k: keyof DraftFields) => (draft[k] ? Number(draft[k]) : null)
               if (
                 await save('treadmill', {
                   day,
-                  minutes: Number(f.get('minutes')),
-                  kcal: Number(f.get('kcal')),
+                  minutes: Number(draft.minutes),
+                  kcal: Number(draft.kcal),
                   distance: optional('distance'),
-                  speed: optional('speed'),
-                  incline: optional('incline'),
                 })
               ) {
-                form.reset()
-                set({})
+                setDraft(EMPTY_DRAFT)
                 message('')
               }
             }}
           >
             <DateSelect value={day} change={date} />
-            {(['minutes', 'kcal', 'distance', 'speed', 'incline'] as const).map((k, i) => (
+            {(['minutes', 'kcal', 'distance'] as const).map((k, i) => (
               <Num
                 key={k}
                 name={k}
-                label={
-                  [
-                    'Duration (minutes)',
-                    'Burned (kcal)',
-                    'Distance (km)',
-                    'Speed (km/h)',
-                    'Incline (%)',
-                  ][i]
-                }
+                label={['Duration (minutes)', 'Burned (kcal)', 'Distance (km)'][i]}
                 required={i < 2}
-                min={i === 0 ? 0.01 : i === 4 ? -100 : 0}
-                defaultValue={scan[k]}
+                min={i === 0 ? 0.01 : 0}
+                value={draft[k]}
+                onChange={(e) => setDraft((prev) => ({ ...prev, [k]: e.target.value }))}
               />
             ))}
             <Button disabled={reading} className="primary">
@@ -131,6 +139,77 @@ export default function Treadmill() {
             />
           ))}
         </section>
+      </div>
+
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        disabled={reading}
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Scan Treadmill"
+        onChange={(e) => {
+          void read(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        disabled={reading}
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Choose a photo"
+        onChange={(e) => {
+          void read(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+
+      <div ref={fabWrapRef} className="treadmill-fab-wrap">
+        {menuOpen && (
+          <div className="treadmill-fab-menu" role="menu" aria-label="Treadmill photo options">
+            <button
+              type="button"
+              role="menuitem"
+              disabled={reading}
+              onClick={() => {
+                setMenuOpen(false)
+                cameraInputRef.current?.click()
+              }}
+            >
+              <Camera size={18} weight="bold" aria-hidden />
+              <span>Scan Treadmill</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={reading}
+              onClick={() => {
+                setMenuOpen(false)
+                fileInputRef.current?.click()
+              }}
+            >
+              <ImageIcon size={18} weight="bold" aria-hidden />
+              <span>Choose a Photo</span>
+            </button>
+          </div>
+        )}
+        <button
+          ref={fabBtnRef}
+          type="button"
+          className="treadmill-fab"
+          disabled={reading}
+          aria-label={menuOpen ? 'Close treadmill scanner options' : 'Scan or choose treadmill photo'}
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          {menuOpen ? <X size={24} weight="bold" aria-hidden /> : <Camera size={24} weight="bold" aria-hidden />}
+        </button>
       </div>
     </>
   )

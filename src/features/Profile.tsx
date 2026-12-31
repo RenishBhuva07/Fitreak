@@ -1,111 +1,118 @@
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
+import { Drop, Flame, PencilSimple, Ruler, Scales, Target, User } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { Button, Confirm, Field, Header, Num, Switch } from '../shared/ui'
-import { activity, weight } from '../shared/activity'
-import { disable } from '../services/push'
-import { db } from '../services/db'
+import { Header, ProfileAvatar } from '../shared/ui'
+
 export default function Profile() {
-  const { data, p, today, save, notice } = useFit(),
-    settings = useLocation().pathname === '/settings'
-  if (settings)
-    return (
-      <>
-        <Header title="Settings" to="/profile" />
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            const f = new FormData(e.currentTarget)
-            void save('profiles', {
-              ...p,
-              name: String(f.get('name')),
-              objective: String(f.get('objective')),
-              height: Number(f.get('height')),
-              target: Number(f.get('target')),
-              water: Number(f.get('water')),
-              calories: Number(f.get('calories')),
-            })
-          }}
-        >
-          <Field label="Display name" name="name" defaultValue={p.name} />
-          <Field label="Personal objective" name="objective" defaultValue={p.objective} />
-          <Num label="Height (cm)" name="height" defaultValue={p.height} />
-          <Num
-            label="Target weight (kg, optional)"
-            required={false}
-            name="target"
-            defaultValue={p.target || ''}
-          />
-          <Num label="Water (ml)" step={1} min={1} name="water" defaultValue={p.water} />
-          <Num label="Calories (kcal)" step={1} min={1} name="calories" defaultValue={p.calories} />
-          <Button className="primary">Save profile</Button>
-        </form>
-      </>
-    )
+  const { p } = useFit()
+  const displayName = p.name.trim() || 'Fitreak'
+
   return (
     <>
-      <Header title="Profile" />
-      <section className="hero">
-        <h1>{p.name}</h1>
-        <b>{p.objective}</b>
-        <div className="score">{weight(data.weights, p.baseline)} kg</div>
-        <div>
-          Started at {p.baseline} kg · {activity(data, today).current} day streak
-        </div>
-        Joined {data.profiles[0].day}
-        <Link to="/settings" className="button dark">
-          Edit profile and goals
-        </Link>
-      </section>
-      <div className="actions">
-        <Link className="button" to="/workout/plan">
-          Schedule
-        </Link>
-        <Link className="button" to="/notifications">
-          Reminders
-        </Link>
+      <Header title="Profile" to="/today" />
+
+      <div className="profile-page">
+        <section className="settings-card profile-header-card" aria-label="Profile summary">
+          <ProfileAvatar name={displayName} variant="profile" />
+          <div className="profile-header-meta">
+            <h2 className="profile-display-name">{displayName}</h2>
+            {p.objective && <p className="profile-objective-subtitle">{p.objective}</p>}
+          </div>
+          <Link to="/profile/edit" className="button primary profile-edit-btn">
+            <PencilSimple size={16} weight="bold" aria-hidden="true" />
+            <span>Edit profile</span>
+          </Link>
+        </section>
+
+        <section className="settings-section" aria-label="Personal information">
+          <div className="profile-section-header">
+            <User size={15} weight="bold" aria-hidden="true" />
+            <h2 className="settings-heading">Personal information</h2>
+          </div>
+          <div className="settings-card settings-group">
+            <div className="profile-info-row">
+              <span className="settings-row-icon" aria-hidden="true">
+                <User size={18} />
+              </span>
+              <div className="profile-info-content">
+                <small>Display name</small>
+                <strong>{displayName}</strong>
+              </div>
+            </div>
+            <div className="profile-info-row">
+              <span className="settings-row-icon" aria-hidden="true">
+                <Target size={18} />
+              </span>
+              <div className="profile-info-content">
+                <small>Personal objective</small>
+                <strong>{p.objective || 'Not set'}</strong>
+              </div>
+            </div>
+            <div className="profile-info-row">
+              <span className="settings-row-icon" aria-hidden="true">
+                <Ruler size={18} />
+              </span>
+              <div className="profile-info-content">
+                <small>Height</small>
+                <strong>{p.height ? `${p.height} cm` : 'Not set'}</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="settings-section" aria-label="Fitness goals">
+          <div className="profile-section-header">
+            <Target size={15} weight="bold" aria-hidden="true" />
+            <h2 className="settings-heading">Fitness goals</h2>
+          </div>
+          <div className="profile-goals-grid">
+            <article className="settings-card profile-goal-card">
+              <div className="profile-goal-top">
+                <span className="profile-goal-icon" aria-hidden="true">
+                  <Scales size={18} weight="bold" />
+                </span>
+                <span className="profile-goal-label">Target weight</span>
+              </div>
+              <div className="score profile-goal-value">
+                {p.target ? (
+                  <>
+                    {p.target} <small>kg</small>
+                  </>
+                ) : (
+                  <span className="profile-goal-unset">Optional</span>
+                )}
+              </div>
+              <Scales size={52} className="profile-goal-watermark" aria-hidden="true" />
+            </article>
+
+            <article className="settings-card profile-goal-card">
+              <div className="profile-goal-top">
+                <span className="profile-goal-icon" aria-hidden="true">
+                  <Drop size={18} weight="bold" />
+                </span>
+                <span className="profile-goal-label">Daily water goal</span>
+              </div>
+              <div className="score profile-goal-value">
+                {p.water} <small>ml</small>
+              </div>
+              <Drop size={52} className="profile-goal-watermark" aria-hidden="true" />
+            </article>
+
+            <article className="settings-card profile-goal-card">
+              <div className="profile-goal-top">
+                <span className="profile-goal-icon" aria-hidden="true">
+                  <Flame size={18} weight="bold" />
+                </span>
+                <span className="profile-goal-label">Daily calorie goal</span>
+              </div>
+              <div className="score profile-goal-value">
+                {p.calories} <small>kcal</small>
+              </div>
+              <Flame size={52} className="profile-goal-watermark" aria-hidden="true" />
+            </article>
+          </div>
+        </section>
       </div>
-      <h2>Appearance</h2>
-      <div className="grid">
-        {(['mint', 'volt'] as const).map((t) => (
-          <Button
-            key={t}
-            data-theme={t}
-            className="preview"
-            aria-pressed={p.theme === t}
-            onClick={() => save('profiles', { ...p, theme: t })}
-          >
-            {t === 'mint' ? 'Mint Pulse' : 'Volt'}
-          </Button>
-        ))}
-      </div>
-      {(['sound', 'vibrate', 'reduce'] as const).map((k, i) => (
-        <Switch
-          key={k}
-          label={['Sound effects', 'Vibration where supported', 'Reduce motion'][i]}
-          checked={p[k]}
-          onChange={(e) => save('profiles', { ...p, [k]: e.target.checked })}
-        />
-      ))}
-      <details>
-        <summary>Install Fitreak</summary>
-        <p>
-          On iPhone, open Safari, tap Share and choose Add to Home Screen. In supported desktop or
-          Android browsers use Install app in the browser menu. An internet connection is required
-          for records.
-        </p>
-      </details>
-      <Confirm
-        label="Sign out"
-        act={async () => {
-          try {
-            await disable()
-          } catch {
-            notice('Check device notification permissions.')
-          }
-          const { error } = await db!.auth.signOut({ scope: 'local' })
-          if (error) notice('Couldn’t sign out. Retry.')
-        }}
-      />
     </>
   )
 }

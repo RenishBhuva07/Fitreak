@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useFit } from '../app/context'
-import { Button, Field, Header, Switch } from '../shared/ui'
+import { Button, Header, Switch, TimePicker } from '../shared/ui'
 import { enable, disable, supported } from '../services/push'
 import { zone } from '../shared/model'
 export default function Notifications() {
@@ -22,7 +22,7 @@ export default function Notifications() {
   }
   return (
     <>
-      <Header title="Reminders" to="/profile" />
+      <Header title="Reminders" to="/settings" />
       <p>
         Times use {zone()}. Save again after changing time zones. Clear a time to disable that
         reminder.
@@ -34,13 +34,12 @@ export default function Notifications() {
         }}
       >
         {(['Workout', 'Water', 'Sunday'] as const).map((k) => (
-          <Field
+          <TimePicker
             key={k}
-            type="time"
             label={k === 'Sunday' ? 'Sunday progress' : k}
             required={false}
             value={a[k]}
-            onChange={(e) => set({ ...a, [k]: e.target.value })}
+            onChange={(val) => set({ ...a, [k]: val })}
           />
         ))}
         <Switch
