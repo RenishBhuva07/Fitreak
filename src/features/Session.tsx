@@ -479,8 +479,8 @@ export default function Session() {
         ) : (
           <EmptyState
             inline
-            compact
-            icon={<ClockCounterClockwise size={16} />}
+            variant="compact"
+            icon={<ClockCounterClockwise size={20} weight="duotone" />}
             title={`First logged session for ${item.name}`}
             description="Complete this exercise to start tracking personal bests and progression."
           />

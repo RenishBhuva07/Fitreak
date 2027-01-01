@@ -130,19 +130,19 @@ export default function Treadmill() {
                 key: 'minutes' as const,
                 title: 'Duration',
                 unit: 'min',
-                icon: <Timer size={20} />,
+                icon: <Timer size={20} weight="duotone" />,
               },
               {
                 key: 'kcal' as const,
                 title: 'Calories burned',
                 unit: 'kcal',
-                icon: <Flame size={20} />,
+                icon: <Flame size={20} weight="duotone" />,
               },
               {
                 key: 'sessions' as const,
                 title: 'Training frequency',
                 unit: 'sessions',
-                icon: <Calendar size={20} />,
+                icon: <Calendar size={20} weight="duotone" />,
               },
             ]
             return (
@@ -155,7 +155,6 @@ export default function Treadmill() {
                     icon={icon}
                     aggregation="total"
                     emptyPeriodLabel="Last 7 days"
-                    emptyHint="Log a treadmill session to see your progress."
                     emptyLabels={weekLabels}
                     points={
                       hasWeekData

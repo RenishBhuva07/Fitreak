@@ -102,10 +102,10 @@ export default function Intake() {
       <h2>Today’s intake log</h2>
       {recent.length === 0 ? (
         <EmptyState
-          compact
-          icon={<ClipboardText size={20} />}
+          variant="compact"
+          icon={<ClipboardText size={22} weight="duotone" />}
           title="Nothing logged today"
-          description="Log water, a meal, or a supplement above to see today’s intake."
+          description="Log water, a meal, or a supplement to see today’s intake."
         />
       ) : (
         <div className="stack">

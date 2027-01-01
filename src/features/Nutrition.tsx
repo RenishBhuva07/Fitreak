@@ -60,10 +60,10 @@ export default function Nutrition() {
       <p>All values are entered by you for the full portion.</p>
       {!logs.length && (
         <EmptyState
-          compact
-          icon={<ForkKnife size={18} />}
+          variant="compact"
+          icon={<ForkKnife size={22} weight="duotone" />}
           title="No foods logged for this date"
-          description="Add a food above or pick from saved meals below."
+          description="Tap Add food to log a meal or snack for this date."
         />
       )}
       {logs.map((x) => (
@@ -91,8 +91,8 @@ export default function Nutrition() {
         ))
       ) : (
         <EmptyState
-          compact
-          icon={<BookmarkSimple size={18} />}
+          variant="compact"
+          icon={<BookmarkSimple size={22} weight="duotone" />}
           title="No saved meals yet"
           description="Log foods for a day, then tap Save meal to reuse them."
         />

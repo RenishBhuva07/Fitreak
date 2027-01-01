@@ -249,7 +249,98 @@ export function TodaySkeleton() {
         </section>
         <section>
           <SkeletonHeading width={120} />
-          <SkeletonGrid count={6} />
+          <div aria-hidden="true" className="grid daily-log-grid">
+            <SkeletonCard variant="tile">
+              <div className="row">
+                <SkeletonIcon size={22} />
+                <SkeletonText width="48%" />
+              </div>
+              <SkeletonMetric width="68%" height={40} />
+              <SkeletonText width="62%" />
+            </SkeletonCard>
+            <SkeletonCard variant="tile">
+              <div className="row">
+                <SkeletonIcon size={22} />
+                <SkeletonText width="54%" />
+              </div>
+              <SkeletonMetric width="68%" height={40} />
+              <SkeletonProgress />
+              <SkeletonText width="66%" />
+            </SkeletonCard>
+            <SkeletonCard variant="tile" className="tile-full">
+              <div className="row">
+                <SkeletonIcon size={22} />
+                <SkeletonText width={88} />
+              </div>
+              <div className="treadmill-metrics">
+                {Array.from({ length: 3 }, (_, i) => (
+                  <div key={i} className="stack" style={{ gap: 6 }}>
+                    <SkeletonMetric width="82%" height={40} />
+                    <SkeletonText width="52%" />
+                  </div>
+                ))}
+              </div>
+            </SkeletonCard>
+            <SkeletonCard variant="tile" className="tile-full">
+              <div className="tile-header-row">
+                <div className="row" style={{ flex: 1 }}>
+                  <SkeletonIcon size={22} />
+                  <SkeletonText width={104} />
+                </div>
+                <SkeletonAvatar size={36} />
+              </div>
+              <SkeletonMetric width={96} height={40} />
+              <SkeletonProgress />
+              <div className="supplement-tiles" data-count="2">
+                {Array.from({ length: 2 }, (_, i) => (
+                  <div key={i} className="supplement-tile supplement-tile-skeleton">
+                    <SkeletonBox width={38} height={38} radius={10} />
+                    <div className="supplement-tile-body">
+                      <SkeletonText width="74%" />
+                      <SkeletonText width={44} />
+                    </div>
+                    <SkeletonAvatar size={22} />
+                  </div>
+                ))}
+              </div>
+            </SkeletonCard>
+            <SkeletonCard variant="tile">
+              <div className="row">
+                <SkeletonIcon size={22} />
+                <SkeletonText width="46%" />
+              </div>
+              <SkeletonMetric width="64%" height={40} />
+              <SkeletonText width="58%" />
+              <div className="weekly-strip">
+                {Array.from({ length: 7 }, (_, i) => (
+                  <div key={i} className="weekly-strip-col">
+                    <span className="weekly-strip-slot">
+                      {i === 5 ? <SkeletonBox width={22} height={22} radius={6} /> : null}
+                    </span>
+                    <SkeletonText width={10} />
+                  </div>
+                ))}
+              </div>
+            </SkeletonCard>
+            <SkeletonCard variant="tile">
+              <div className="row">
+                <SkeletonIcon size={22} />
+                <SkeletonText width="52%" />
+              </div>
+              <SkeletonMetric width="64%" height={40} />
+              <SkeletonText width="64%" />
+              <div className="weekly-strip">
+                {Array.from({ length: 7 }, (_, i) => (
+                  <div key={i} className="weekly-strip-col">
+                    <span className="weekly-strip-slot">
+                      <SkeletonAvatar size={16} />
+                    </span>
+                    <SkeletonText width={10} />
+                  </div>
+                ))}
+              </div>
+            </SkeletonCard>
+          </div>
         </section>
       </div>
     </div>

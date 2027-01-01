@@ -109,7 +109,7 @@ export default function Library() {
       </div>
       {!matches.length && (
         <EmptyState
-          icon={<MagnifyingGlass size={20} />}
+          icon={<MagnifyingGlass size={32} weight="duotone" />}
           title="No matching exercises"
           description="Try a different search term or clear the muscle group filter."
           action={

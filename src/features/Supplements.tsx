@@ -20,9 +20,9 @@ export default function Supplements() {
       </button>
       {!data.supplements.length && (
         <EmptyState
-          icon={<Pill size={20} />}
+          icon={<Pill size={32} weight="duotone" />}
           title="No supplements scheduled"
-          description="Add a supplement above to track daily doses and consistency."
+          description="Add a supplement to track daily doses and consistency."
         />
       )}
       {data.supplements.map((s) => {
@@ -59,7 +59,7 @@ export default function Supplements() {
               unit="%"
               aggregation="completion"
               emptyPeriodLabel="Last 14 days"
-              icon={<Pill size={20} />}
+              icon={<Pill size={20} weight="duotone" />}
               emptyMessage="No scheduled doses in last 14 days"
               points={daily.flatMap((list, i) =>
                 list.length
@@ -89,8 +89,8 @@ export default function Supplements() {
                   ) : (
                     <EmptyState
                       inline
-                      compact
-                      icon={<ClockCounterClockwise size={16} />}
+                      variant="compact"
+                      icon={<ClockCounterClockwise size={20} weight="duotone" />}
                       title="No intakes recorded yet"
                     />
                   )

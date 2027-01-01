@@ -17,7 +17,6 @@ export interface ChartProps {
   periodLabel?: string
   emptyPeriodLabel?: string
   emptyMessage?: string
-  emptyHint?: string
   emptyLabels?: readonly string[]
   emptyAction?: ReactNode
 }
@@ -129,7 +128,6 @@ export function Chart({
   periodLabel,
   emptyPeriodLabel = 'Last 7 days',
   emptyMessage,
-  emptyHint,
   emptyLabels,
   emptyAction,
 }: ChartProps) {
@@ -142,10 +140,9 @@ export function Chart({
       <EmptyChart
         title={title}
         unit={unit}
-        icon={icon ?? <ChartBar size={20} />}
+        icon={icon ?? <ChartBar size={20} weight="duotone" />}
         periodLabel={emptyPeriodLabel}
         message={emptyMessage}
-        hint={emptyHint}
         labels={emptyLabels}
         action={emptyAction}
       />

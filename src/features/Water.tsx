@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useFit } from '../app/context'
 import { Header, Metric, Num, DateSelect, Button, Disclosure, EmptyState, Sheet } from '../shared/ui'
+import { WaterLiquid } from '../shared/WaterLiquid'
 import { ClockCounterClockwise, Drop } from '@phosphor-icons/react'
 import { goalForDay } from '../shared/activity'
 import { sum, on, type Row } from '../shared/model'
@@ -20,17 +21,7 @@ export default function Water() {
   }
   return (
     <div className="water">
-      <div className="tank" aria-hidden>
-        <div
-          className="liquid"
-          hidden={!ml}
-          style={{ transform: 'translateY(' + Math.max(0, 100 - (ml * 100) / safeGoal) + '%)' }}
-        >
-          <svg viewBox="0 0 400 40" preserveAspectRatio="none">
-            <path d="M0 20Q50 0 100 20T200 20T300 20T400 20V40H0Z" />
-          </svg>
-        </div>
-      </div>
+      <WaterLiquid ml={ml} goal={safeGoal} />
       <Header title="Water" />
       <div className="stack readout">
         <Metric value={ml} unit="ml" />
@@ -65,10 +56,10 @@ export default function Water() {
             {logs.length === 0 ? (
               <EmptyState
                 inline
-                compact
-                icon={<Drop size={18} />}
+                variant="compact"
+                icon={<Drop size={20} weight="duotone" />}
                 title="No water logged for this date"
-                description="Use the quick-add buttons above or pick another date."
+                description="Use the quick-add buttons or pick another date."
               />
             ) : (
               logs.map((x) => (

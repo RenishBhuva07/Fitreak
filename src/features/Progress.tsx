@@ -207,7 +207,7 @@ export default function Progress() {
               const moves = on(sessions, day).flatMap((x) => x.items)
               return moves.length ? percent(done(moves), moves.length) : undefined
             },
-            { icon: <CheckCircle size={20} /> },
+            { icon: <CheckCircle size={20} weight="duotone" /> },
           )}
           {lifts.length > 0 ? (
             <section className="panel stack">
@@ -222,7 +222,7 @@ export default function Progress() {
                 title={selectedLift + ' working weight'}
                 unit="kg"
                 line
-                icon={<Barbell size={20} />}
+                icon={<Barbell size={20} weight="duotone" />}
                 points={liftingSeries(selectedLift, d.sessions)}
               />
             </section>
@@ -231,28 +231,27 @@ export default function Progress() {
               title="Lifting progression"
               unit="kg"
               line
-              icon={<Barbell size={20} />}
+              icon={<Barbell size={20} weight="duotone" />}
               emptyMessage="No lifting data yet"
-              emptyHint="Complete a strength exercise to track working weight."
               points={[]}
             />
           )}
           {chart('Treadmill time', 'min', (x) => sum(on(d.treadmill, x), (r) => r.minutes), {
-            icon: <Timer size={20} />,
+            icon: <Timer size={20} weight="duotone" />,
             hasRecords: range.some((x) => on(d.treadmill, x).length > 0),
           })}
           {chart('Treadmill expenditure', 'kcal', (x) => sum(on(d.treadmill, x), (r) => r.kcal), {
-            icon: <Flame size={20} />,
+            icon: <Flame size={20} weight="duotone" />,
             hasRecords: range.some((x) => on(d.treadmill, x).length > 0),
           })}
         </section>
         <section>
           {chart('Water logged', 'ml', (x) => sum(on(d.water, x), (r) => r.ml), {
-            icon: <Drop size={20} />,
+            icon: <Drop size={20} weight="duotone" />,
             hasRecords: range.some((x) => on(d.water, x).length > 0),
           })}
           {chart('Calories logged', 'kcal', (x) => sum(on(d.nutrition, x), (r) => r.kcal), {
-            icon: <ForkKnife size={20} />,
+            icon: <ForkKnife size={20} weight="duotone" />,
             hasRecords: range.some((x) => on(d.nutrition, x).length > 0),
           })}
           {chart(
@@ -261,7 +260,7 @@ export default function Progress() {
             (x) =>
               on(d.weights, x).sort((a, b) => Date.parse(b.measured) - Date.parse(a.measured))[0]
                 ?.kg,
-            { line: true, icon: <Scales size={20} /> },
+            { line: true, icon: <Scales size={20} weight="duotone" /> },
           )}
           {d.supplements.map((s) =>
             chart(
@@ -271,7 +270,7 @@ export default function Progress() {
                 const l = doses(d, x).filter((z) => z.s.id === s.id)
                 return l.length ? percent(l.filter((z) => z.log).length, l.length) : undefined
               },
-              { key: s.id, icon: <Pill size={20} /> },
+              { key: s.id, icon: <Pill size={20} weight="duotone" /> },
             ),
           )}
         </section>

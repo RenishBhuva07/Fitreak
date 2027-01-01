@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
 import { ArrowsLeftRight, ChartBar } from '@phosphor-icons/react'
 
+export type EmptyStateVariant = 'standard' | 'compact'
+
 export interface EmptyStateProps {
   icon?: ReactNode
   title: string
   description?: string
   action?: ReactNode
+  variant?: EmptyStateVariant
   compact?: boolean
   inline?: boolean
   className?: string
@@ -17,14 +20,16 @@ export function EmptyState({
   title,
   description,
   action,
+  variant,
   compact = false,
   inline = false,
   className = '',
   role,
 }: EmptyStateProps) {
+  const isCompact = variant ? variant === 'compact' : compact
   const classes = [
     inline ? 'empty-state-inline' : 'panel empty-state',
-    compact ? 'empty-state-compact' : '',
+    isCompact ? 'empty-state-compact' : '',
     className,
   ]
     .filter(Boolean)
@@ -96,7 +101,7 @@ export function ComparisonUnavailable({
       role="status"
     >
       <span className="comparison-unavailable-icon" aria-hidden="true">
-        {icon ?? <ArrowsLeftRight size={compact ? 14 : 18} weight="bold" />}
+        {icon ?? <ArrowsLeftRight size={compact ? 14 : 18} weight="duotone" />}
       </span>
       <div className="comparison-unavailable-copy">
         {!compact && <strong>{title}</strong>}
@@ -112,7 +117,6 @@ export interface EmptyChartProps {
   icon?: ReactNode
   periodLabel?: string
   message?: string
-  hint?: string
   labels?: readonly string[]
   action?: ReactNode
 }
@@ -123,7 +127,6 @@ export function EmptyChart({
   icon,
   periodLabel = 'Last 7 days',
   message = 'No recorded data',
-  hint,
   labels,
   action,
 }: EmptyChartProps) {
@@ -165,7 +168,9 @@ export function EmptyChart({
           ))}
         </svg>
         <div className="empty-chart-center">
-          <ChartBar size={20} weight="fill" aria-hidden="true" />
+          <span className="empty-chart-icon" aria-hidden="true">
+            {icon ?? <ChartBar size={20} weight="duotone" />}
+          </span>
           <p className="empty-chart-message">{message}</p>
         </div>
       </div>
@@ -178,11 +183,6 @@ export function EmptyChart({
           {labels.map((label, idx) => (
             <span key={`${label}-${idx}`}>{label}</span>
           ))}
-        </div>
-      )}
-      {hint && (
-        <div className="chart-footer empty-chart-footer">
-          <span className="chart-footer-label">{hint}</span>
         </div>
       )}
       {action && <div className="empty-chart-action">{action}</div>}

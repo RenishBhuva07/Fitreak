@@ -60,13 +60,13 @@ export default function Workout() {
         </div>
       ) : (
         <EmptyState
-          compact
-          icon={<ClockCounterClockwise size={20} />}
+          variant="compact"
+          icon={<ClockCounterClockwise size={22} weight="duotone" />}
           title={hasActive ? 'Workout in progress' : 'No completed workouts yet'}
           description={
             hasActive
               ? 'Finish your active session to see it in your history.'
-              : 'Start today’s session above or customize your routine.'
+              : 'Start a session or customize your routine to build workout history.'
           }
           action={
             hasActive ? (

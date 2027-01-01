@@ -247,8 +247,8 @@ export default function WeeklyReport() {
         ) : (
           <EmptyState
             inline
-            compact
-            icon={<Trophy size={18} />}
+            variant="compact"
+            icon={<Trophy size={20} weight="duotone" />}
             title="No personal records this week"
             description="Beat a previous best weight, reps, or duration to set a new record."
           />
@@ -266,8 +266,8 @@ export default function WeeklyReport() {
         ) : (
           <EmptyState
             inline
-            compact
-            icon={<Sparkle size={18} />}
+            variant="compact"
+            icon={<Sparkle size={20} weight="duotone" />}
             title="No completed activities logged"
             description="Log a workout, treadmill session, water, or supplements to see highlights."
           />
