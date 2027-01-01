@@ -12,6 +12,7 @@ import WeeklyReport from '../features/WeeklyReport'
 import Library from '../features/Library'
 import Supplements from '../features/Supplements'
 import Nutrition from '../features/Nutrition'
+import Weight from '../features/Weight'
 
 afterEach(() => {
   cleanup()
@@ -119,24 +120,27 @@ describe('Shared empty-state components', () => {
     expect(slider.getAttribute('aria-valuenow')).toBe('1')
   })
 
-  it('renders EmptyState, EmptyMetric, and ComparisonUnavailable', () => {
-    render(
+  it('renders EmptyState standard and compact variants, EmptyMetric, and ComparisonUnavailable', () => {
+    const { container } = render(
       <>
         <EmptyState title="Nothing here" description="Add an item." />
+        <EmptyState variant="compact" title="Compact empty" description="Nested item." />
         <EmptyMetric unit="%" label="Adherence" />
         <ComparisonUnavailable />
       </>,
     )
     expect(screen.getByText('Nothing here')).toBeTruthy()
+    expect(screen.getByText('Compact empty')).toBeTruthy()
+    expect(container.querySelector('.empty-state-compact')).toBeTruthy()
     expect(screen.getByLabelText('Adherence: unavailable')).toBeTruthy()
     expect(screen.getByText('Comparison unavailable')).toBeTruthy()
   })
 })
 
-describe('Treadmill empty and valid zero states', () => {
-  it('renders EmptyChart cards and helper note when treadmill data is empty', () => {
+describe('Treadmill and Weight empty and valid zero states', () => {
+  it('renders EmptyChart cards without duplicate footers when treadmill data is empty', () => {
     const store = makeStore(makeData())
-    render(
+    const { container } = render(
       <Context.Provider value={store}>
         <MemoryRouter>
           <Treadmill />
@@ -145,9 +149,22 @@ describe('Treadmill empty and valid zero states', () => {
     )
 
     expect(screen.getAllByText('No recorded data')).toHaveLength(3)
-    expect(
-      screen.getAllByText('Log a treadmill session to see your progress.'),
-    ).toHaveLength(3)
+    expect(container.querySelectorAll('.empty-chart-footer')).toHaveLength(0)
+    expect(screen.queryByRole('slider')).toBeNull()
+  })
+
+  it('renders only EmptyChart on Weight when no measurements exist', () => {
+    const store = makeStore(makeData())
+    render(
+      <Context.Provider value={store}>
+        <MemoryRouter>
+          <Weight />
+        </MemoryRouter>
+      </Context.Provider>,
+    )
+
+    expect(screen.getByText('No weight entries recorded')).toBeTruthy()
+    expect(screen.queryByText('No weight measurements yet')).toBeNull()
     expect(screen.queryByRole('slider')).toBeNull()
   })
 
