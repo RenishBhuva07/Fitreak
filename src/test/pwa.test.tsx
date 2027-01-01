@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { existsSync, readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { Skeleton } from '../shared/ui'
+import { UpdateDialog } from '../app/UpdateDialog'
+import Updates from '../app/Updates'
 
 afterEach(() => {
   cleanup()
@@ -109,5 +112,185 @@ describe('Contextual Skeleton loader', () => {
     expect(screen.getByLabelText('Loading Fitreak').getAttribute('aria-busy')).toBe('true')
     expect(container.querySelector('.skeleton-hero')).toBeTruthy()
     expect(container.querySelectorAll('.skeleton-tile')).toHaveLength(6)
+  })
+})
+
+function mockDialogMethods() {
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  })
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+  })
+}
+
+describe('UpdateDialog', () => {
+  beforeEach(() => {
+    mockDialogMethods()
+  })
+
+  it('renders premium copy, illustration, and accessible actions when open', () => {
+    const onApply = vi.fn()
+    const onDismiss = vi.fn()
+    const { container } = render(
+      <UpdateDialog open applying={false} onApply={onApply} onDismiss={onDismiss} />,
+    )
+
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText('THE NEXT EVOLUTION')).toBeTruthy()
+    expect(screen.getByText('New Fitreak is waiting for you.')).toBeTruthy()
+    expect(screen.getByText('A little better. A little stronger. Ready when you are.')).toBeTruthy()
+    expect(container.querySelector('.update-illustration svg')).toBeTruthy()
+
+    const cta = screen.getByRole('button', { name: /Say Hello!/i })
+    expect(cta.getAttribute('aria-describedby')).toBeTruthy()
+    fireEvent.click(cta)
+    expect(onApply).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Maybe later' }))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('disables actions and prevents cancel dismissal while applying', () => {
+    const onApply = vi.fn()
+    const onDismiss = vi.fn()
+    render(<UpdateDialog open applying error="" onApply={onApply} onDismiss={onDismiss} />)
+
+    const dialog = screen.getByRole('dialog')
+    const cta = screen.getByRole('button', { name: /Updating/i }) as HTMLButtonElement
+    expect(cta.disabled).toBe(true)
+    expect(cta.getAttribute('aria-busy')).toBe('true')
+    expect((screen.getByRole('button', { name: 'Maybe later' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+})
+
+describe('Updates safe lifecycle', () => {
+  beforeEach(() => {
+    mockDialogMethods()
+    localStorage.clear()
+    vi.stubEnv('PROD', true)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    localStorage.clear()
+  })
+
+  function setupServiceWorker(waitingWorker: Partial<ServiceWorker> | null) {
+    const listeners = new Map<string, Set<EventListener>>()
+    const swContainer = {
+      controller: {} as ServiceWorker,
+      register: vi.fn().mockResolvedValue({
+        waiting: waitingWorker,
+        addEventListener: vi.fn(),
+      }),
+      addEventListener: vi.fn((type: string, cb: EventListener) => {
+        if (!listeners.has(type)) listeners.set(type, new Set())
+        listeners.get(type)!.add(cb)
+      }),
+      removeEventListener: vi.fn((type: string, cb: EventListener) => {
+        listeners.get(type)?.delete(cb)
+      }),
+    }
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: swContainer,
+    })
+    return {
+      swContainer,
+      emitControllerChange: () => {
+        for (const cb of listeners.get('controllerchange') ?? []) {
+          cb(new Event('controllerchange'))
+        }
+      },
+    }
+  }
+
+  it('defers during active workout execution and pending persistence, then activates safely once', async () => {
+    const postMessage = vi.fn()
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const { emitControllerChange } = setupServiceWorker({ postMessage })
+
+    localStorage.setItem('fitreak:pending:user-1', JSON.stringify({ id: '1', table: 'water' }))
+
+    function NavHelper() {
+      const navigate = useNavigate()
+      return (
+        <div>
+          <button type="button" onClick={() => navigate('/today')}>
+            Go Today
+          </button>
+          <button type="button" onClick={() => navigate('/intake')}>
+            Go Intake
+          </button>
+        </div>
+      )
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/workout/session/123']}>
+        <Updates />
+        <Routes>
+          <Route path="*" element={<NavHelper />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    // Blocked on workout session route
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // Navigate to /today — still blocked by pending persistence
+    fireEvent.click(screen.getByText('Go Today'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // Clear pending persistence and navigate to /intake — now dialog appears
+    localStorage.removeItem('fitreak:pending:user-1')
+    fireEvent.click(screen.getByText('Go Intake'))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    // Click Say Hello! -> sends activate once and reloads once on controllerchange
+    fireEvent.click(screen.getByRole('button', { name: /Say Hello!/i }))
+    expect(postMessage).toHaveBeenCalledTimes(1)
+    expect(postMessage).toHaveBeenCalledWith('activate')
+
+    act(() => {
+      emitControllerChange()
+      emitControllerChange()
+    })
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    vi.unstubAllGlobals()
+  })
+
+  it('defers when a form is dirty and dismisses on Maybe later', async () => {
+    const postMessage = vi.fn()
+    setupServiceWorker({ postMessage })
+
+    render(
+      <MemoryRouter initialEntries={['/today']}>
+        <Updates />
+        <form>
+          <input aria-label="Food" />
+        </form>
+      </MemoryRouter>,
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    // Dismissing hides the dialog
+    fireEvent.click(screen.getByRole('button', { name: 'Maybe later' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

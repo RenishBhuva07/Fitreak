@@ -94,3 +94,21 @@ export function clearPendingGoal(user: string): void {
     /* storage blocked */
   }
 }
+
+export function hasPendingPersistence(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (!key) continue
+      if (
+        (key.startsWith('fitreak:pending:') || key.startsWith('fitreak:pending-goal:')) &&
+        Boolean(localStorage.getItem(key))
+      ) {
+        return true
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
