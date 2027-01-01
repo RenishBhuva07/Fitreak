@@ -1,27 +1,39 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { BookmarkSimple, ForkKnife } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import {
   Bar,
   Button,
   Confirm,
-  DateSelect,
+  DateNavigator,
   EmptyState,
   Field,
   Header,
   Metric,
-  Num,
   Sheet,
   Switch,
 } from '../shared/ui'
 import { goalForDay } from '../shared/activity'
-import { on, sum, type Food, type Row } from '../shared/model'
+import { on, sum, type Food } from '../shared/model'
 export default function Nutrition() {
   const { data, p, today, save } = useFit(),
-    [selected, date] = useState<string>(),
-    [edit, set] = useState<Row<'nutrition'> | null>(),
+    [searchParams, setSearchParams] = useSearchParams(),
     [meal, open] = useState(false)
-  const day = selected ?? today
+  const paramDate = searchParams.get('date')
+  const day =
+    paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) && paramDate <= today ? paramDate : today
+  function setDay(next: string) {
+    if (next === today) {
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('date')
+      setSearchParams(nextParams, { replace: true })
+    } else {
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.set('date', next)
+      setSearchParams(nextParams, { replace: true })
+    }
+  }
   const { calories: calorieGoal } = goalForDay(data.goal_history, p, day)
   const [invalid, warn] = useState(false)
   const logs = on(data.nutrition, day),
@@ -46,24 +58,27 @@ export default function Nutrition() {
   return (
     <>
       <Header title="Nutrition" />
-      <section className="panel">
+      <DateNavigator value={day} onChange={setDay} today={today} max={today} />
+      <section className="hero">
         <Metric value={kcal} unit="kcal" />
         <Bar value={kcal} total={calorieGoal} />
         <p>
           {Math.max(0, calorieGoal - kcal)} remaining · Goal {calorieGoal} kcal
         </p>
-        <button className="primary" onClick={() => set(null)}>
+        <Link
+          className="button primary"
+          to={day === today ? '/nutrition/add' : `/nutrition/add?date=${day}`}
+        >
           Add food
-        </button>
+        </Link>
       </section>
-      <DateSelect value={day} change={date} />
       <p>All values are entered by you for the full portion.</p>
       {!logs.length && (
         <EmptyState
           variant="compact"
           icon={<ForkKnife size={22} weight="duotone" />}
-          title="No foods logged for this date"
-          description="Tap Add food to log a meal or snack for this date."
+          title="Nothing on the menu yet."
+          description="Log your first meal and start fueling your day."
         />
       )}
       {logs.map((x) => (
@@ -75,7 +90,9 @@ export default function Nutrition() {
             {x.quantity} {x.unit} {x.category}
           </p>
           <div className="actions">
-            <button onClick={() => set(x)}>Edit</button>
+            <Link className="button" to={`/nutrition/edit/${x.id}?date=${day}`}>
+              Edit
+            </Link>
             <Button onClick={() => log([x])}>Duplicate</Button>
             <Confirm label="Delete" act={() => save('nutrition', x, 'undo', true)} />
           </div>
@@ -135,44 +152,6 @@ export default function Nutrition() {
             ))}
             {invalid && <p role="alert">Choose at least one food.</p>}
             <Button>Save selected foods</Button>
-          </form>
-        </Sheet>
-      )}
-      {edit !== undefined && (
-        <Sheet title={edit ? 'Edit food' : 'Add food'} close={() => set(undefined)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const f = new FormData(e.currentTarget)
-              if (
-                await save(
-                  'nutrition',
-                  {
-                    ...edit,
-                    day,
-                    name: String(f.get('name')),
-                    unit: String(f.get('unit')),
-                    quantity: Number(f.get('quantity')),
-                    kcal: Number(f.get('kcal')),
-                    category: String(f.get('category')),
-                  },
-                  'meal',
-                )
-              )
-                set(undefined)
-            }}
-          >
-            <Field label="Food name" name="name" defaultValue={edit?.name} maxLength={500} />
-            <Num label="Portion quantity" name="quantity" defaultValue={edit?.quantity ?? 1} />
-            <Field label="Serving unit" name="unit" defaultValue={edit?.unit ?? 'serving'} />
-            <Num label="Total calories (kcal)" name="kcal" min={0} defaultValue={edit?.kcal} />
-            <Field
-              label="Category (optional)"
-              required={false}
-              name="category"
-              defaultValue={edit?.category}
-            />
-            <Button className="primary">Save food</Button>
           </form>
         </Sheet>
       )}

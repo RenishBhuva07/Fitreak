@@ -412,6 +412,10 @@ export function TimePicker({
   disabled = false,
   max,
   placeholder = 'Not set',
+  triggerContent,
+  triggerClassName,
+  triggerAriaLabel,
+  buttonRef,
 }: {
   label: string
   value: string
@@ -420,6 +424,10 @@ export function TimePicker({
   disabled?: boolean
   max?: string
   placeholder?: string
+  triggerContent?: ReactNode
+  triggerClassName?: string
+  triggerAriaLabel?: string
+  buttonRef?: React.RefObject<HTMLButtonElement | null>
 }) {
   const id = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -465,35 +473,55 @@ export function TimePicker({
   const hasValue = /^([01]\d|2[0-3]):([0-5]\d)$/.test(value)
 
   return (
-    <div className="picker-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="picker-trigger-row">
+    <div className={triggerContent ? 'picker-field picker-field-custom' : 'picker-field'}>
+      {triggerContent ? (
         <button
-          id={id}
-          ref={triggerRef}
+          ref={(el) => {
+            triggerRef.current = el
+            if (buttonRef) buttonRef.current = el
+          }}
           type="button"
-          className="picker-trigger"
+          className={triggerClassName}
           disabled={disabled}
+          aria-label={triggerAriaLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={openPicker}
         >
-          <span className={hasValue ? undefined : 'picker-placeholder'}>
-            {hasValue ? formatTimeDisplay(value) : placeholder}
-          </span>
-          <Clock size={18} weight="bold" aria-hidden />
+          {triggerContent}
         </button>
-        {!required && hasValue && !disabled && (
-          <button
-            type="button"
-            className="icon picker-clear"
-            aria-label={`Clear ${label}`}
-            onClick={() => onChange('')}
-          >
-            <X size={16} weight="bold" />
-          </button>
-        )}
-      </div>
+      ) : (
+        <>
+          <label htmlFor={id}>{label}</label>
+          <div className="picker-trigger-row">
+            <button
+              id={id}
+              ref={triggerRef}
+              type="button"
+              className="picker-trigger"
+              disabled={disabled}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={openPicker}
+            >
+              <span className={hasValue ? undefined : 'picker-placeholder'}>
+                {hasValue ? formatTimeDisplay(value) : placeholder}
+              </span>
+              <Clock size={18} weight="bold" aria-hidden />
+            </button>
+            {!required && hasValue && !disabled && (
+              <button
+                type="button"
+                className="icon picker-clear"
+                aria-label={`Clear ${label}`}
+                onClick={() => onChange('')}
+              >
+                <X size={16} weight="bold" />
+              </button>
+            )}
+          </div>
+        </>
+      )}
 
       <PickerDialog open={open} title={label} triggerRef={triggerRef} onClose={() => setOpen(false)}>
         <div className="time-preview">

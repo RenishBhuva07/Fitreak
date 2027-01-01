@@ -1,193 +1,137 @@
-import { useState } from 'react'
+import { Link } from 'react-router'
+import { ArrowUpRight, CaretRight, Pill, Plus, TrendUp } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { Bar, Button, Confirm, Disclosure, EmptyState, Field, Header, Sheet, Switch } from '../shared/ui'
-import { ClockCounterClockwise, Pill } from '@phosphor-icons/react'
-import { Chart } from '../shared/Chart'
-import { days, percent, shift, type Row } from '../shared/model'
-import { doses } from '../shared/activity'
+import { Bar, EmptyState, Header } from '../shared/ui'
+import { RollingNumber } from '../shared/RollingNumber'
+import { SupplementDoseTile } from '../shared/SupplementDoseTile'
+import { useSupplementLogging } from '../shared/useSupplementLogging'
+import { days, type Row } from '../shared/model'
+
+function formatScheduleSummary(s: Row<'supplements'>): string {
+  const latest = s.history.at(-1)
+  if (!latest || !latest.days.length || !latest.times.length) {
+    return s.dose || 'No schedule'
+  }
+  const dayLabel =
+    latest.days.length === 7
+      ? 'Daily'
+      : latest.days.map((d) => days[d]?.slice(0, 3) ?? '').filter(Boolean).join(', ')
+  const timeLabel = latest.times.map((t) => t.slice(0, 5)).join(', ')
+  return [dayLabel, timeLabel, s.dose].filter(Boolean).join(' · ')
+}
+
 export default function Supplements() {
-  const { data, today, save } = useFit(),
-    [edit, set] = useState<Row<'supplements'> | null>(),
-    [error, fail] = useState('')
-  const schedule = edit?.history.at(-1),
-    range = Array.from({ length: 14 }, (_, i) => shift(today, i - 13)),
-    history = range.map((day) => doses(data, day))
+  const { data, p, today, save } = useFit()
+  const { resolvedDoses, takenCount, totalCount, toggleDose } = useSupplementLogging(
+    data,
+    p,
+    today,
+    save,
+  )
+
+  const allCompleted = totalCount > 0 && takenCount === totalCount
+  const firstDetailTarget =
+    data.supplements.find((s) => !s.archived)?.id ?? data.supplements[0]?.id
+
   return (
-    <>
+    <div className="supplements-page">
       <Header title="Supplements" />
-      <button className="primary" onClick={() => set(null)}>
-        Add supplement
-      </button>
-      {!data.supplements.length && (
+
+      {!data.supplements.length ? (
         <EmptyState
           icon={<Pill size={32} weight="duotone" />}
-          title="No supplements scheduled"
-          description="Add a supplement to track daily doses and consistency."
+          title="Small habits start here."
+          description="Add your supplements and build a routine that works for you."
+          action={
+            <Link className="button primary" to="/supplements/add">
+              Add supplement
+            </Link>
+          }
         />
-      )}
-      {data.supplements.map((s) => {
-        const daily = history.map((list) => list.filter((x) => x.s.id === s.id)),
-          all = daily.flat(),
-          taken = all.filter((x) => x.log).length
-        return (
-          <section className="panel" key={s.id}>
-            <h2>
-              {s.name}
-              {s.archived ? ' · Archived' : ''}
-            </h2>
-            <p>{s.dose}</p>
-            {!s.archived &&
-              daily.at(-1)!.map(({ slot, log }) => (
-                <Button
-                  key={slot}
-                  aria-pressed={!!log}
-                  onClick={() =>
-                    log
-                      ? save('intakes', log, 'undo', true)
-                      : save('intakes', { slot, supplement_id: s.id }, 'taken')
-                  }
-                >
-                  {slot} · {log ? 'Taken · Undo' : 'Mark taken'}
-                </Button>
-              ))}
-            <Bar value={taken} total={all.length} />
-            <p>
-              {taken} of {all.length} scheduled over 14 days
+      ) : (
+        <>
+          <section className="hero supplements-summary" aria-label="Today's completion summary">
+            <span className="supplements-summary-watermark" aria-hidden="true">
+              <Pill size={72} weight="duotone" />
+            </span>
+            <span className="supplements-summary-label">Today&apos;s doses</span>
+            <div className="score">
+              <RollingNumber value={takenCount} /> <small>of {totalCount}</small>
+            </div>
+            <Bar value={takenCount} total={totalCount} />
+            <p className="supplements-summary-copy">
+              {allCompleted ? 'Small habits. Big wins.' : 'Small habits. Stronger you.'}
             </p>
-            <Chart
-              title={s.name + ' consistency'}
-              unit="%"
-              aggregation="completion"
-              emptyPeriodLabel="Last 14 days"
-              icon={<Pill size={20} weight="duotone" />}
-              emptyMessage="No scheduled doses in last 14 days"
-              points={daily.flatMap((list, i) =>
-                list.length
-                  ? [
-                      [range[i], percent(list.filter((x) => x.log).length, list.length)] as [
-                        string,
-                        number,
-                      ],
-                    ]
-                  : [],
-              )}
-            />
-            <Disclosure
-              variant="subtle"
-              icon={<ClockCounterClockwise size={16} aria-hidden="true" />}
-              title="Intake history"
-            >
-              <div className="stack">
-                {(() => {
-                  const intakes = data.intakes.filter((x) => x.supplement_id === s.id)
-                  return intakes.length > 0 ? (
-                    intakes.map((x) => (
-                      <p key={x.id}>
-                        {x.day} · {x.slot.slice(0, 5)}
-                      </p>
-                    ))
-                  ) : (
-                    <EmptyState
-                      inline
-                      variant="compact"
-                      icon={<ClockCounterClockwise size={20} weight="duotone" />}
-                      title="No intakes recorded yet"
-                    />
-                  )
-                })()}
-              </div>
-            </Disclosure>
-            {!s.archived && (
-              <div className="actions">
-                <button onClick={() => set(s)}>Edit</button>
-                <Confirm
-                  label="Archive"
-                  act={() =>
-                    save('supplements', {
-                      ...s,
-                      archived: true,
-                      history: [
-                        ...s.history.filter((h) => h.from <= today),
-                        { from: shift(today, 1), days: [], times: [] },
-                      ],
-                    })
-                  }
-                />
+          </section>
+
+          <section className="supplements-section" aria-label="Today's schedule">
+            <h2>Today&apos;s schedule</h2>
+            {resolvedDoses.length === 0 ? (
+              <EmptyState
+                variant="compact"
+                icon={<Pill size={20} weight="duotone" />}
+                title="Nothing scheduled today"
+                description="Your configured supplements aren't scheduled for today."
+              />
+            ) : (
+              <div className="supplement-tiles-page">
+                {resolvedDoses.map((dose) => (
+                  <SupplementDoseTile
+                    key={dose.doseKey}
+                    dose={dose}
+                    onToggle={(item) => void toggleDose(item)}
+                  />
+                ))}
               </div>
             )}
           </section>
-        )
-      })}
-      {edit !== undefined && (
-        <Sheet
-          title="Supplement schedule"
-          close={() => {
-            set(undefined)
-            fail('')
-          }}
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const f = new FormData(e.currentTarget),
-                times = [
-                  ...new Set(
-                    String(f.get('times'))
-                      .split(',')
-                      .map((x) => x.trim()),
-                  ),
-                ].sort(),
-                days = f.getAll('days').map(Number)
-              if (!days.length || !times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
-                return fail('Select days and use 24-hour times separated by commas.')
-              const from = edit ? shift(today, 1) : today,
-                history = [
-                  ...(edit?.history ?? []).filter((x) => x.from < from),
-                  { days, times, from },
-                ]
-              if (
-                await save('supplements', {
-                  ...edit,
-                  history,
-                  name: String(f.get('name')),
-                  dose: String(f.get('dose')),
-                  archived: false,
-                  remind: f.has('remind'),
-                })
-              ) {
-                set(undefined)
-                fail('')
-              }
-            }}
+
+          <section className="supplements-section" aria-label="My supplements">
+            <h2>My supplements</h2>
+            <div className="supplements-manage-list" role="list">
+              {data.supplements.map((s) => (
+                <div key={s.id} className="supplements-manage-item" role="listitem">
+                  <Link to={`/supplements/${s.id}`} className="supplements-manage-row">
+                    <div className="supplements-manage-meta">
+                      <div className="supplements-manage-title-row">
+                        <strong>{s.name}</strong>
+                        {s.archived && <span className="supplements-archived-pill">Archived</span>}
+                      </div>
+                      <small>{formatScheduleSummary(s)}</small>
+                    </div>
+                    <CaretRight size={18} weight="bold" className="supplements-manage-chevron" aria-hidden="true" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {firstDetailTarget && (
+            <Link to={`/supplements/${firstDetailTarget}`} className="panel supplements-analytics-link">
+              <span className="supplements-analytics-icon" aria-hidden="true">
+                <TrendUp size={20} weight="duotone" />
+              </span>
+              <span className="supplements-analytics-copy">
+                <strong>Consistency &amp; history</strong>
+                <small>Explore your supplement progress</small>
+              </span>
+              <ArrowUpRight size={18} weight="bold" className="supplements-analytics-arrow" aria-hidden="true" />
+            </Link>
+          )}
+
+          <Link
+            to="/supplements/add"
+            className="fab-add-supplement"
+            aria-label="Add supplement"
+            title="Add supplement"
           >
-            <Field label="Supplement name" name="name" defaultValue={edit?.name} />
-            <Field
-              label="Personal dose label (optional)"
-              required={false}
-              name="dose"
-              defaultValue={edit?.dose}
-            />
-            {days.map((d, i) => (
-              <Switch
-                label={d}
-                key={d}
-                name="days"
-                value={i}
-                defaultChecked={schedule?.days.includes(i) ?? true}
-              />
-            ))}
-            <Field
-              label="Times (HH:MM, HH:MM)"
-              name="times"
-              defaultValue={schedule?.times.join(', ')}
-            />
-            <Switch label="Remind at these times" name="remind" defaultChecked={edit?.remind} />
-            {edit && <p>Schedule changes begin tomorrow.</p>}
-            {error && <p role="alert">{error}</p>}
-            <Button className="primary">Save schedule</Button>
-          </form>
-        </Sheet>
+            <span className="fab-pill-wrap" aria-hidden="true">
+              <Pill size={22} weight="duotone" />
+              <Plus size={12} weight="bold" className="fab-plus-badge" />
+            </span>
+          </Link>
+        </>
       )}
-    </>
+    </div>
   )
 }
