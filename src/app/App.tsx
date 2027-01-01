@@ -1,6 +1,6 @@
 import { starterPlans } from '../features/starterRoutine'
 import { due } from '../shared/reminders'
-import { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react'
+import { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from 'react'
 import { useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { db, read, saveProfileWithGoalHistory, write } from '../services/db'
@@ -18,6 +18,8 @@ import { feedback, stopFeedback, unlock } from '../shared/feedback'
 import { APPEARANCE_EVENT, applyThemeAttributes, readAppearance, readTheme } from '../shared/theme'
 import { WarningCircle } from '@phosphor-icons/react'
 import { AuthSkeleton, Brand, RouteSkeleton, State } from '../shared/ui'
+import { ErrorState } from '../shared/ErrorState'
+import { classifyError } from '../shared/errorClassification'
 import { Context, type Store } from './context'
 import AppShell from './AppShell'
 import Auth from './Auth'
@@ -216,25 +218,31 @@ function Workspace({ user }: { user: string }) {
   }, [message])
   const { pathname } = useLocation()
   const activeRoute = pathname === '/' ? '/today' : pathname
-  if (!data)
+  if (!data) {
+    const isAuthError = query.error?.message === 'Access denied'
+    const errorKind = isAuthError ? 'session-expired' : classifyError(query.error)
     return query.isError ? (
       <AppShell directionClass="">
-        <State
-          title={
-            query.error.message === 'Access denied'
-              ? 'Access denied. Check your session.'
-              : 'Couldn’t reach your account'
+        <ErrorState
+          kind={errorKind}
+          retrying={query.isFetching}
+          onPrimaryAction={
+            isAuthError
+              ? () => void db!.auth.signOut({ scope: 'local' })
+              : () => void query.refetch()
           }
-        >
-          <button onClick={() => query.refetch()}>Retry</button>
-          <button onClick={() => db!.auth.signOut({ scope: 'local' })}>Sign out</button>
-        </State>
+          secondaryLabel={isAuthError ? undefined : 'Sign out'}
+          onSecondaryAction={
+            isAuthError ? undefined : () => void db!.auth.signOut({ scope: 'local' })
+          }
+        />
       </AppShell>
     ) : (
       <AppShell directionClass="">
         <RouteSkeleton pathname={activeRoute} />
       </AppShell>
     )
+  }
   const applyStarter: Store['applyStarter'] = async (days, finish) => {
     if (guard.current || !navigator.onLine) return false
     guard.current = true
@@ -494,13 +502,18 @@ function Gate() {
 }
 export default function App() {
   const [offline, set] = useState(!navigator.onLine),
-    [retry, status] = useState('')
-  async function probe() {
+    [retry, status] = useState(''),
+    [probing, setProbing] = useState(false)
+  const probingRef = useRef(false)
+  const probe = useCallback(async () => {
+    if (probingRef.current) return
     if (!navigator.onLine) {
       set(true)
       status('Still offline')
       return
     }
+    probingRef.current = true
+    setProbing(true)
     try {
       await fetch('/manifest.webmanifest?connectivity', {
         method: 'HEAD',
@@ -512,8 +525,11 @@ export default function App() {
     } catch {
       set(true)
       status('Network unreachable')
+    } finally {
+      probingRef.current = false
+      setProbing(false)
     }
-  }
+  }, [])
   useLayoutEffect(() => {
     const root = document.documentElement
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -537,34 +553,38 @@ export default function App() {
       set(!navigator.onLine)
       status('')
     }
-    window.addEventListener('fitreak:check-network', probe)
+    const onCheckNetwork = () => {
+      void probe()
+    }
+    window.addEventListener('fitreak:check-network', onCheckNetwork)
     window.addEventListener('offline', sync)
     window.addEventListener('online', sync)
     return () => {
-      window.removeEventListener('fitreak:check-network', probe)
+      window.removeEventListener('fitreak:check-network', onCheckNetwork)
       window.removeEventListener('offline', sync)
       window.removeEventListener('online', sync)
     }
-  }, [])
+  }, [probe])
   useEffect(() => {
     if (!offline) return
-    const id = setInterval(probe, 10000)
+    const id = setInterval(() => {
+      void probe()
+    }, 10000)
     return () => clearInterval(id)
-  }, [offline])
+  }, [offline, probe])
   return (
     <>
       <div hidden={offline} inert={offline}>
         <Gate />
       </div>
       {offline && (
-        <main className="center">
-          <Brand />
-          <h1>No internet</h1>
-          <p>Reconnect to access your records. Changes can’t be saved offline.</p>
-          <button className="primary" onClick={probe}>
-            Retry
-          </button>
-          <p role="status">{retry}</p>
+        <main className="error-state-shell">
+          <ErrorState
+            kind="offline"
+            retrying={probing}
+            statusMessage={retry}
+            onPrimaryAction={() => void probe()}
+          />
         </main>
       )}
     </>

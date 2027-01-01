@@ -4582,3 +4582,166 @@ dialog.update-dialog:not([open]) .update-sparkle {
   animation: none !important;
 }
 
+/* Batch 02 — Reusable Premium ErrorState */
+.error-state-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) var(--content-gutter)
+    max(32px, env(safe-area-inset-bottom));
+}
+.error-state {
+  width: 100%;
+  min-height: min(50dvh, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px 16px;
+  margin: auto;
+  max-width: 440px;
+  animation: error-state-in 260ms var(--out);
+}
+.error-state-illustration {
+  width: 140px;
+  height: 110px;
+  margin-bottom: 24px;
+  flex-shrink: 0;
+}
+.error-state-illustration svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.error-illu-halo {
+  fill: var(--accent-fill);
+  opacity: 0.14;
+}
+.error-illu-ground {
+  stroke: var(--border);
+}
+.error-illu-bar {
+  fill: var(--text);
+  opacity: 0.85;
+}
+.error-illu-plate {
+  fill: var(--text);
+}
+.error-illu-plate-inner {
+  fill: var(--muted);
+  opacity: 0.45;
+}
+.error-illu-collar {
+  fill: var(--accent-fill);
+}
+.error-illu-pause {
+  fill: var(--ink);
+}
+.error-illu-dumbbell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: error-breathe 4.4s ease-in-out infinite;
+}
+.error-state-title {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 5.5vw, 30px);
+  font-weight: 780;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.error-state-description {
+  margin: 0 0 26px;
+  max-width: 36ch;
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+.error-state-actions {
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.error-state-primary {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+@media (hover: hover) and (pointer: fine) {
+  .error-state-primary:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+}
+.error-state-secondary {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .error-state-secondary:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--lift);
+  }
+}
+.error-state-status {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.error-state-spin {
+  animation: update-spin 0.9s linear infinite;
+}
+@keyframes error-state-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes error-breathe {
+  0%,
+  100% {
+    transform: rotate(-10deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-10deg) translateY(-2.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .error-state {
+    animation: fade 150ms ease-out !important;
+  }
+  .error-illu-dumbbell,
+  .error-state-spin {
+    animation: none !important;
+  }
+}
+:root[data-reduce='true'] .error-state {
+  animation: fade 150ms ease-out !important;
+}
+:root[data-reduce='true'] .error-illu-dumbbell,
+:root[data-reduce='true'] .error-state-spin {
+  animation: none !important;
+}
+
