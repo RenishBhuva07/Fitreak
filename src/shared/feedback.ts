@@ -57,15 +57,20 @@ export function stopFeedback() {
   osc = undefined
 }
 
+export function hapticFeedback(p: Profile, pattern: number | number[] = effects.action.vibrate) {
+  if (document.hidden || !p.vibrate) return
+  try {
+    navigator.vibrate?.(pattern)
+  } catch {
+    /* optional */
+  }
+}
+
 export function feedback(event: Cue, p: Profile) {
   if (document.hidden || Date.now() - last < 160) return
   last = Date.now()
   const { hz, vibrate, secondHz } = effects[event]
-  try {
-    if (p.vibrate) navigator.vibrate?.(vibrate)
-  } catch {
-    /* optional */
-  }
+  hapticFeedback(p, vibrate)
   if (!p.sound || audio?.state !== 'running') return
   try {
     osc?.stop()

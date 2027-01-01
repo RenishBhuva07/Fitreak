@@ -18,8 +18,8 @@ afterEach(() => {
   localStorage.clear()
 })
 
-function renderShell(initialPath: string, step = 11) {
-  const p = { ...blank(), name: 'Maya', step }
+function renderShell(initialPath: string, step = 11, vibrate = true) {
+  const p = { ...blank(), name: 'Maya', step, vibrate }
   const data = {
     profiles: [p],
     plans: [],
@@ -170,4 +170,59 @@ it('persists desktop sidebar collapse preference', async () => {
   expect(
     screen.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded'),
   ).toBe('false')
+})
+
+it('renders a single shared selection capsule initialized to the active route index', () => {
+  const routes: Array<[string, string]> = [
+    ['/today', '0'],
+    ['/workout/plan', '1'],
+    ['/intake', '2'],
+    ['/progress', '3'],
+    ['/settings', '4'],
+  ]
+
+  for (const [path, expectedIndex] of routes) {
+    const { container } = renderShell(path)
+    const capsules = container.querySelectorAll('.bottom-nav-capsule')
+    expect(capsules).toHaveLength(1)
+    expect(capsules[0].getAttribute('aria-hidden')).toBe('true')
+    expect(capsules[0].getAttribute('data-active')).toBe('true')
+    expect((capsules[0] as HTMLElement).style.getPropertyValue('--nav-active-index')).toBe(
+      expectedIndex,
+    )
+    cleanup()
+  }
+
+  const { container } = renderShell('/profile')
+  const profileCapsules = container.querySelectorAll('.bottom-nav-capsule')
+  expect(profileCapsules).toHaveLength(1)
+  expect(profileCapsules[0].getAttribute('data-active')).toBe('false')
+})
+
+it('triggers haptic feedback only when selecting a different destination with vibrate enabled', async () => {
+  const user = userEvent.setup()
+  const vibrateSpy = vi.fn(() => true)
+  Object.defineProperty(navigator, 'vibrate', {
+    configurable: true,
+    value: vibrateSpy,
+  })
+
+  renderShell('/today')
+  const bottomNav = document.querySelector('.bottom-nav')!
+  const todayLink = bottomNav.querySelector('a[href="/today"]')!
+  const intakeLink = bottomNav.querySelector('a[href="/intake"]')!
+
+  await user.click(todayLink)
+  expect(vibrateSpy).not.toHaveBeenCalled()
+
+  await user.click(intakeLink)
+  expect(vibrateSpy).toHaveBeenCalledTimes(1)
+
+  vibrateSpy.mockClear()
+  cleanup()
+
+  renderShell('/today', 11, false)
+
+  await user.click(document.querySelector('.bottom-nav a[href="/intake"]')!)
+  expect(vibrateSpy).not.toHaveBeenCalled()
 })

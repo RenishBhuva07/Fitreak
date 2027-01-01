@@ -5,6 +5,7 @@ import { Context } from './context'
 import { blank } from '../shared/model'
 import { BrandMark, ProfileAvatar } from '../shared/ui'
 import { isImmersiveRoute, isNavItemActive, isProfileRoute, NAV_ITEMS } from './navigation'
+import MobileBottomNavigation from './MobileBottomNavigation'
 
 const SIDEBAR_STORAGE_KEY = 'fitreak:sidebar-collapsed'
 
@@ -134,27 +135,7 @@ export default function AppShell({
         </main>
       </div>
 
-      <nav className="bottom-nav" aria-label="Primary navigation">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const active = isNavItemActive(item, pathname)
-          return (
-            <Link
-              key={item.id}
-              to={item.route}
-              className={`bottom-nav-link${active ? ' active' : ''}`}
-              aria-current={active ? 'page' : undefined}
-              aria-label={item.label}
-            >
-              <span className="bottom-nav-indicator" aria-hidden />
-              <span className="bottom-nav-icon" aria-hidden>
-                <Icon size={24} weight={active ? 'fill' : 'regular'} />
-              </span>
-              <span className="bottom-nav-label">{item.label}</span>
-            </Link>
-          )
-        })}
-      </nav>
+      <MobileBottomNavigation pathname={pathname} profile={p} />
     </div>
   )
 }
