@@ -64,19 +64,20 @@ export function EmptyMetric({
   variant = 'score',
   className = '',
 }: EmptyMetricProps) {
+  const accessibleText = label ? `${label}: unavailable` : 'Unavailable'
   return (
     <div
       className={[variant === 'metric' ? 'metric' : 'score', 'empty-metric', className]
         .filter(Boolean)
         .join(' ')}
-      aria-label={label ? `${label}: unavailable` : 'Unavailable'}
     >
+      <span className="sr-only">{accessibleText}</span>
       <span aria-hidden="true">—</span>
       {unit && (
-        <>
+        <span aria-hidden="true">
           {' '}
           <small>{unit}</small>
-        </>
+        </span>
       )}
     </div>
   )

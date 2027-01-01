@@ -257,6 +257,21 @@ button:disabled {
   background: var(--accent-fill);
   color: var(--ink);
 }
+.hero small,
+.hero p {
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+}
+.hero .bar {
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  box-shadow: none;
+}
+.hero .bar i {
+  background: var(--ink);
+}
+.hero .primary {
+  background: var(--ink);
+  color: var(--accent-fill);
+}
 .primary,
 .dark {
   min-height: 54px;
@@ -5423,6 +5438,58 @@ dialog.update-dialog:not([open]) .update-sparkle {
   .confirm-dialog-surface {
     animation: none;
   }
+}
+
+/* Final Review — Progress Streak Hero & 7-Day Activity Strip */
+.progress-streak-hero {
+  gap: 6px;
+}
+.progress-streak-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  opacity: 0.88;
+}
+.progress-streak-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.progress-streak-number {
+  font-family: Score, sans-serif;
+  font-size: clamp(48px, 11vw, 64px);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.progress-streak-unit {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.progress-streak-longest {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.85;
+}
+.calendar .calendar-muted {
+  color: var(--muted);
+}
+.calendar .calendar-today-incomplete {
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.calendar .primary.calendar-today {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent-fill);
 }
 
 /* Batch 05 — Timestamped Intake Activity Feed */

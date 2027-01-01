@@ -145,6 +145,7 @@ export const week = (day: string) =>
 export const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const dateLabel = (day: string) =>
   new Date(day + 'T12:00').toLocaleDateString('en', { month: 'short', day: 'numeric' })
+export const formatDayCount = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
 export const sum = <T>(rows: T[], fn: (x: T) => number) =>
   Math.round(rows.reduce((a, b) => a + fn(b), 0) * 100) / 100
 export const on = <T extends { day: string }>(rows: T[], day: string) =>

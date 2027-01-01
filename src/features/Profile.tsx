@@ -118,9 +118,9 @@ export default function Profile() {
                 <span
                   className="profile-email-lock"
                   title="Account email cannot be changed"
-                  aria-label="Email locked"
                 >
                   <LockSimple size={16} weight="bold" aria-hidden="true" />
+                  <span className="sr-only">Email locked</span>
                 </span>
               )}
             </div>

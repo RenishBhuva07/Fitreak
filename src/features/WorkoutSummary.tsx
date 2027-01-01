@@ -31,7 +31,7 @@ import {
 } from '../shared/progression'
 
 const FULL_HEADLINES = [
-  'You showed up.',
+  'You showed up. You delivered.',
   'Every rep counts.',
   'Stronger than yesterday.',
   'Another session. Another step forward.',

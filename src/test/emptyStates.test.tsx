@@ -132,7 +132,7 @@ describe('Shared empty-state components', () => {
     expect(screen.getByText('Nothing here')).toBeTruthy()
     expect(screen.getByText('Compact empty')).toBeTruthy()
     expect(container.querySelector('.empty-state-compact')).toBeTruthy()
-    expect(screen.getByLabelText('Adherence: unavailable')).toBeTruthy()
+    expect(screen.getByText('Adherence: unavailable')).toBeTruthy()
     expect(screen.getByText('Comparison unavailable')).toBeTruthy()
   })
 })
@@ -247,10 +247,10 @@ describe('Progress and WeeklyReport data-state accuracy', () => {
     )
 
     expect(screen.getByText('No scheduled doses')).toBeTruthy()
-    expect(screen.getByLabelText('Supplements: unavailable')).toBeTruthy()
-    expect(screen.getByLabelText('Nutrition: unavailable')).toBeTruthy()
-    expect(screen.getByText('No personal records this week')).toBeTruthy()
-    expect(screen.getByText('No completed activities logged')).toBeTruthy()
+    expect(screen.getByText('Supplements: unavailable')).toBeTruthy()
+    expect(screen.getByText('No meals logged yet')).toBeTruthy()
+    expect(screen.getByText('No new personal records this week.')).toBeTruthy()
+    expect(screen.getByText('A fresh opportunity.')).toBeTruthy()
   })
 })
 
@@ -266,9 +266,9 @@ describe('Contextual empty states across Nutrition, Supplements, and Library', (
       </Context.Provider>,
     )
 
-    expect(screen.getByText('No foods logged for this date')).toBeTruthy()
+    expect(screen.getByText('Nothing on the menu yet.')).toBeTruthy()
     expect(screen.getByText('No saved meals yet')).toBeTruthy()
-    expect(screen.getByText('No supplements scheduled')).toBeTruthy()
+    expect(screen.getByText('Small habits start here.')).toBeTruthy()
   })
 
   it('renders Library search empty state and clears filters on click', () => {

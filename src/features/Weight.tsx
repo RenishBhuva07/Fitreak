@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Scales } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { Button, DatePicker, Header, Metric, Num, Sheet, TimePicker } from '../shared/ui'
+import { Button, DatePicker, EmptyState, Header, Metric, Num, Sheet, TimePicker } from '../shared/ui'
 import { Chart } from '../shared/Chart'
 import { weight } from '../shared/activity'
 import { local, week, type Row } from '../shared/model'
@@ -84,15 +84,17 @@ export default function Weight() {
   return (
     <>
       <Header title="Weight" />
-      <Metric value={current} unit="kg" />
-      <p>
-        Starting {p.baseline} kg · Change {+(current - p.baseline).toFixed(2)} kg
-        {vsPrevious !== null && ` · vs. previous ${vsPrevious > 0 ? '+' : ''}${vsPrevious} kg`}
-        {p.target ? ' · Target ' + p.target + ' kg' : ''}
-      </p>
-      <button className="primary" onClick={() => set(null)}>
-        {logs.some((x) => week(today).includes(x.day)) ? 'Add measurement' : 'Log weekly weight'}
-      </button>
+      <section className="hero">
+        <Metric value={current} unit="kg" />
+        <p>
+          Starting {p.baseline} kg · Change {+(current - p.baseline).toFixed(2)} kg
+          {vsPrevious !== null && ` · vs. previous ${vsPrevious > 0 ? '+' : ''}${vsPrevious} kg`}
+          {p.target ? ' · Target ' + p.target + ' kg' : ''}
+        </p>
+        <button className="primary" onClick={() => set(null)}>
+          {logs.some((x) => week(today).includes(x.day)) ? 'Add measurement' : 'Log weekly weight'}
+        </button>
+      </section>
       <Chart
         title="Weight history"
         line
@@ -103,11 +105,19 @@ export default function Weight() {
         emptyMessage="No weight entries recorded"
         points={logs.map((x) => [x.day, x.kg] as [string, number]).reverse()}
       />
-      {logs.map((x) => (
-        <button key={x.id} onClick={() => set(x)}>
-          Edit {x.kg} kg · {new Date(x.measured).toLocaleString()}
-        </button>
-      ))}
+      {logs.length === 0 ? (
+        <EmptyState
+          variant="compact"
+          icon={<Scales size={20} weight="duotone" />}
+          title="Every journey has a starting point."
+        />
+      ) : (
+        logs.map((x) => (
+          <button key={x.id} onClick={() => set(x)}>
+            Edit {x.kg} kg · {new Date(x.measured).toLocaleString()}
+          </button>
+        ))
+      )}
       {edit !== undefined && (
         <WeightSheet edit={edit} today={today} close={() => set(undefined)} save={save} />
       )}

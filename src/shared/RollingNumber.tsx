@@ -29,19 +29,20 @@ export interface RollingNumberProps {
  * Animates upward on increase and downward on decrease using transform only.
  */
 export function RollingNumber({ value, className, format }: RollingNumberProps) {
-  const [prevValue, setPrevValue] = useState(value)
+  const safeValue = Number.isFinite(value) ? value : 0
+  const [prevValue, setPrevValue] = useState(safeValue)
   const [direction, setDirection] = useState<1 | -1>(1)
   const prefersReducedMotion = useReducedMotion()
 
-  if (value !== prevValue) {
-    setDirection(value > prevValue ? 1 : -1)
-    setPrevValue(value)
+  if (!Object.is(safeValue, prevValue)) {
+    setDirection(safeValue > prevValue ? 1 : -1)
+    setPrevValue(safeValue)
   }
 
   const appReduced =
     typeof document !== 'undefined' && document.documentElement.dataset.reduce === 'true'
   const reduceMotion = Boolean(prefersReducedMotion || appReduced)
-  const display = format ? format(value) : String(value)
+  const display = format ? format(safeValue) : String(safeValue)
   const rootClassName = className ? `rolling-number ${className}` : 'rolling-number'
 
   if (reduceMotion) {
@@ -60,7 +61,7 @@ export function RollingNumber({ value, className, format }: RollingNumberProps) 
       </span>
       <AnimatePresence initial={false} custom={direction}>
         <motion.span
-          key={value}
+          key={safeValue}
           custom={direction}
           variants={rollVariants}
           initial="enter"

@@ -332,8 +332,8 @@ describe('Profile and Edit Profile separation', () => {
     expect(saveBtn).toBeTruthy()
 
     await user.click(screen.getByRole('link', { name: 'Back' }))
-    expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Continue editing' }))
+    expect(screen.getByRole('alertdialog', { name: 'Leaving so soon?' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
 
     await user.click(saveBtn)
     expect(save).toHaveBeenCalledWith(
@@ -416,6 +416,6 @@ describe('Water hydration visualization', () => {
     )
     expect(liquid.style.transform).toContain('0%')
     expect(screen.getByText(/125% of 2000 ml/)).toBeTruthy()
-    expect(screen.getByText('Goal reached')).toBeTruthy()
+    expect(screen.getByText('Hydration, nailed.')).toBeTruthy()
   })
 })

@@ -15,10 +15,10 @@ import {
   TrendUp,
 } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { activity, done, doses, eligibleDays, joinDay, qualifyingSessions } from '../shared/activity'
+import { activity, dayStatus, done, doses, eligibleDays, joinDay, qualifyingSessions } from '../shared/activity'
 import { liftingExercises, liftingSeries } from '../shared/progression'
 import { periodComparison } from '../shared/reports'
-import { days, on, percent, shift, sum, week, weekday } from '../shared/model'
+import { days, formatDayCount, on, percent, shift, sum, week, weekday } from '../shared/model'
 import {
   ComparisonUnavailable,
   EmptyMetric,
@@ -42,7 +42,8 @@ export default function Progress() {
       x.startsWith(month),
     )
   const start = joinDay(d, today)
-  const range = eligibleDays(start, today, tab === 2 ? calendar : week(shift(today, -7 * tab)))
+  const selectedWeekDays = tab < 2 ? week(shift(today, -7 * tab)) : []
+  const range = eligibleDays(start, today, tab === 2 ? calendar : selectedWeekDays)
   const sessions = qualifyingSessions(d.sessions, range),
     items = sessions.flatMap((x) => x.items)
   const training = range.filter((x) => weekday(x) !== 6),
@@ -127,26 +128,86 @@ export default function Progress() {
         aria-labelledby={`progress-range-tab-${tab}`}
       >
         <section>
-          <section className="hero">
-            <h2>Current streak</h2>
-            <div className="score">{a.current} days</div>Longest · {a.longest} days
+          <section className="hero progress-streak-hero">
+            <h2 className="progress-streak-label">Current streak</h2>
+            <div className="progress-streak-metric">
+              <span className="progress-streak-number">{a.current}</span>
+              <span className="progress-streak-unit">{a.current === 1 ? 'day' : 'days'}</span>
+            </div>
+            <p className="progress-streak-longest">Longest · {formatDayCount(a.longest)}</p>
           </section>
-          <div className="calendar">
-            {days.map((day) => (
-              <small key={day}>{day.slice(0, 3)}</small>
-            ))}
-            {range.map((x, i) => (
-              <span
-                key={x}
-                style={!i ? { gridColumnStart: weekday(x) + 1 } : undefined}
-                title={x}
-                aria-label={x + (a.dates.has(x) ? ' active' : ' unlogged')}
-                className={a.dates.has(x) ? 'primary' : ''}
-              >
-                {x.slice(-2)}
-              </span>
-            ))}
-          </div>
+          {tab < 2 ? (
+            <div
+              className="calendar"
+              role="group"
+              aria-label={tab === 0 ? 'This week activity' : 'Last week activity'}
+            >
+              {days.map((day) => (
+                <small key={day}>{day.slice(0, 3)}</small>
+              ))}
+              {selectedWeekDays.map((day) => {
+                const status = dayStatus(d, day, today)
+                const isToday = day === today
+                const isCompleted = status === 'Complete' || status === 'Recovery'
+                const isPreJoin = status === 'PreJoin'
+                const isFuture = status === 'Future'
+                const statusLabel = isPreJoin
+                  ? 'Before joining'
+                  : isFuture
+                    ? 'Upcoming'
+                    : isToday
+                      ? isCompleted
+                        ? 'Today, completed'
+                        : 'Today, not completed'
+                      : isCompleted
+                        ? 'Completed'
+                        : 'Not completed'
+                const fullDate = new Date(day + 'T12:00').toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                })
+                const colLabel = `${fullDate} — ${statusLabel}`
+                const stateClass = isCompleted
+                  ? isToday
+                    ? 'primary calendar-today'
+                    : 'primary'
+                  : isToday
+                    ? 'calendar-today-incomplete'
+                    : isPreJoin || isFuture
+                      ? 'calendar-muted'
+                      : ''
+                return (
+                  <span
+                    key={day}
+                    role="img"
+                    aria-label={colLabel}
+                    title={colLabel}
+                    className={stateClass || undefined}
+                  >
+                    {day.slice(-2)}
+                  </span>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="calendar">
+              {days.map((day) => (
+                <small key={day}>{day.slice(0, 3)}</small>
+              ))}
+              {range.map((x, i) => (
+                <span
+                  key={x}
+                  style={!i ? { gridColumnStart: weekday(x) + 1 } : undefined}
+                  title={x}
+                  aria-label={x + (a.dates.has(x) ? ' active' : ' unlogged')}
+                  className={a.dates.has(x) ? 'primary' : ''}
+                >
+                  {x.slice(-2)}
+                </span>
+              ))}
+            </div>
+          )}
           <section className="panel">
             {training.length > 0 ? (
               <>
@@ -155,7 +216,7 @@ export default function Progress() {
                     {percent(trained, training.length)}%
                   </Ring>
                   <b>
-                    {trained} of {training.length} training days
+                    {trained} of {training.length} training {training.length === 1 ? 'day' : 'days'}
                   </b>
                 </div>
                 <p>
