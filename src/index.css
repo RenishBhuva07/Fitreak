@@ -1799,9 +1799,6 @@ figure label input[type='range'] {
 main:has(.profile-page) {
   max-width: 860px;
 }
-main:has(.edit-profile-page) {
-  max-width: 656px;
-}
 .profile-page {
   display: grid;
   gap: 22px;
@@ -4809,5 +4806,113 @@ dialog.update-dialog:not([open]) .update-sparkle {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+/* Final Review — Shared ConfirmationDialog */
+.confirm-dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  margin: auto;
+  width: min(400px, calc(100vw - 32px));
+  max-width: 400px;
+  overflow: visible;
+}
+.confirm-dialog::backdrop {
+  background: rgb(6 10 14 / 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: confirm-backdrop-in 200ms var(--out);
+}
+.confirm-dialog-surface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 24px 24px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: confirm-dialog-in 220ms var(--out);
+}
+.confirm-dialog-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+.confirm-dialog-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.confirm-dialog-body {
+  margin: 0 0 22px;
+  max-width: 32ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.confirm-dialog-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.confirm-dialog-primary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.confirm-dialog-secondary {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+.confirm-dialog-secondary.is-destructive {
+  color: var(--error);
+}
+@media (hover: hover) and (pointer: fine) {
+  .confirm-dialog-secondary:hover:not(:disabled) {
+    background: var(--lift);
+  }
+}
+@keyframes confirm-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes confirm-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog::backdrop,
+  .confirm-dialog-surface {
+    animation: none;
+  }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   ArrowLeft,
@@ -22,7 +22,9 @@ import {
 } from '../shared/avatar'
 import { extractIndiaDigits, normalizeIndiaMobile } from '../shared/phone'
 import { SkeletonAvatar, SkeletonStatus } from '../shared/Skeleton'
-import { Button, ProfileAvatar, Sheet } from '../shared/ui'
+import { Button, ProfileAvatar } from '../shared/ui'
+import { UnsavedChangesDialog } from '../shared/ConfirmationDialog'
+import { useUnsavedChangesGuard } from '../shared/useUnsavedChangesGuard'
 import type { Profile as ProfileModel } from '../shared/model'
 
 type ProfileDraft = {
@@ -158,8 +160,6 @@ export default function EditProfile() {
   const [photoError, setPhotoError] = useState('')
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const [pendingNavTo, setPendingNavTo] = useState<string | null>(null)
   const mobileId = useId()
   const mobileInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -182,36 +182,22 @@ export default function EditProfile() {
   const reduceMotion =
     typeof document !== 'undefined' && document.documentElement.dataset.reduce === 'true'
 
-  useEffect(() => {
-    if (!isDirty) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    const onNavClick = (e: MouseEvent) => {
-      if (isSaving) {
-        e.preventDefault()
-        e.stopPropagation()
-        return
-      }
-      const anchor = (e.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null
-      if (!anchor) return
-      const inShellNav = Boolean(anchor.closest('.app-sidebar, .bottom-nav'))
-      if (!inShellNav) return
-      const targetPath = anchor.getAttribute('href')
-      if (!targetPath || targetPath === '/profile/edit') return
-      e.preventDefault()
-      e.stopPropagation()
-      setPendingNavTo(targetPath)
-      setConfirmDiscard(true)
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    document.addEventListener('click', onNavClick, { capture: true })
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      document.removeEventListener('click', onNavClick, { capture: true })
-    }
-  }, [isDirty, isSaving])
+  const {
+    confirmOpen,
+    requestNavigation,
+    keepEditing,
+    discardAndLeave,
+    allowNextNavigation,
+  } = useUnsavedChangesGuard({
+    dirty: isDirty,
+    disabled: isSaving,
+    onDiscard: () => {
+      setDraft(draftFromProfile(p))
+      setAvatarDraft(undefined)
+      setFormError('')
+      setPhotoError('')
+    },
+  })
 
   function updateField(field: keyof ProfileDraft, value: string) {
     setFormError('')
@@ -219,24 +205,7 @@ export default function EditProfile() {
   }
 
   function requestLeave(targetPath = '/profile') {
-    if (isSaving) return
-    if (isDirty) {
-      setPendingNavTo(targetPath)
-      setConfirmDiscard(true)
-    } else {
-      navigate(targetPath)
-    }
-  }
-
-  function handleDiscardChanges() {
-    const destination = pendingNavTo ?? '/profile'
-    setDraft(draftFromProfile(p))
-    setAvatarDraft(undefined)
-    setFormError('')
-    setPhotoError('')
-    setConfirmDiscard(false)
-    setPendingNavTo(null)
-    navigate(destination)
+    requestNavigation(targetPath)
   }
 
   async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
@@ -324,6 +293,7 @@ export default function EditProfile() {
       }
 
       if (ok) {
+        allowNextNavigation()
         navigate('/profile', { replace: true })
       } else {
         setFormError('Couldn’t save your changes. Your edits are preserved — retry.')
@@ -356,7 +326,12 @@ export default function EditProfile() {
       </header>
 
       <div className="profile-page edit-profile-page">
-        <form className="profile-form" onSubmit={handleSubmit} noValidate>
+        <form
+          className="profile-form"
+          data-dirty={isDirty ? 'true' : undefined}
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <section className="profile-avatar-editor" aria-label="Profile photo">
             <div className="profile-avatar-preview-wrap" aria-busy={photoBusy || undefined}>
               {photoBusy ? (
@@ -580,31 +555,11 @@ export default function EditProfile() {
         </form>
       </div>
 
-      {confirmDiscard && (
-        <Sheet
-          title="Discard unsaved changes?"
-          close={() => {
-            setConfirmDiscard(false)
-            setPendingNavTo(null)
-          }}
-        >
-          <p>Your profile edits haven’t been saved yet.</p>
-          <div className="actions">
-            <Button
-              type="button"
-              onClick={() => {
-                setConfirmDiscard(false)
-                setPendingNavTo(null)
-              }}
-            >
-              Continue editing
-            </Button>
-            <Button type="button" className="primary" onClick={handleDiscardChanges}>
-              Discard changes
-            </Button>
-          </div>
-        </Sheet>
-      )}
+      <UnsavedChangesDialog
+        open={confirmOpen}
+        onKeepEditing={keepEditing}
+        onDiscard={() => discardAndLeave('/profile')}
+      />
     </>
   )
 }

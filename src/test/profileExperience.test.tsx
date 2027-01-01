@@ -109,7 +109,7 @@ describe('Profile hero, personal info, and photo sync', () => {
 
     expect(await screen.findByText('maya@fitreak.app')).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Change email/i })).toBeNull()
-    expect(screen.getByLabelText('Email locked')).toBeTruthy()
+    expect(screen.getByText('Email locked')).toBeTruthy()
 
     expect(screen.getByText('Not added')).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Add number/i })).toBeNull()
@@ -195,7 +195,7 @@ describe('Profile hero, personal info, and photo sync', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /Retry/i }))
     expect(await screen.findByText('recovered@fitreak.app')).toBeTruthy()
-    expect(screen.getByLabelText('Email locked')).toBeTruthy()
+    expect(screen.getByText('Email locked')).toBeTruthy()
   })
 
   it('displays formatted read-only mobile number without separate action button when mobile_number is set', async () => {
@@ -309,8 +309,8 @@ describe('EditProfile avatar editor and Settings email relocation', () => {
 
     // Clicking sidebar navigation opens unsaved-changes confirmation
     await user.click(screen.getAllByRole('link', { name: 'Today' })[0])
-    expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Continue editing' }))
+    expect(screen.getByRole('alertdialog', { name: 'Leaving so soon?' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
     expect(nameInput.value).toBe('Maya Retry')
 
     // Cancel -> Discard changes restores original value
