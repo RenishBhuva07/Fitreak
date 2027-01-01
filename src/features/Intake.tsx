@@ -1,127 +1,198 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ClipboardText, Drop, ForkKnife, Pill } from '@phosphor-icons/react'
+import { ArrowUpRight, Drop, ForkKnife, Pill, Plus } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
 import { on, sum } from '../shared/model'
-import { doses, goalForDay } from '../shared/activity'
+import { goalForDay } from '../shared/activity'
+import { buildIntakeFeed } from '../shared/intakeFeed'
+import { IntakeActivityFeed } from '../shared/IntakeActivityFeed'
+import { RollingNumber } from '../shared/RollingNumber'
+import { SupplementDoseTile } from '../shared/SupplementDoseTile'
+import { useSupplementLogging } from '../shared/useSupplementLogging'
+import { WaterLiquid } from '../shared/WaterLiquid'
 import { Bar, EmptyState, Header } from '../shared/ui'
 
-interface ActivityEntry {
-  id: string
-  kind: 'Water' | 'Nutrition' | 'Supplement'
-  label: string
-  detail: string
-  createdAt: string
-  to: string
-}
+const QUICK_ADD_WATER_ML = 250
 
 export default function Intake() {
-  const { data, p, today } = useFit()
+  const { data, p, today, busy, save } = useFit()
+  const [optimisticWaterDelta, setOptimisticWaterDelta] = useState(0)
+  const [addingWater, setAddingWater] = useState(false)
+  const waterGuardRef = useRef(false)
+
   const waterRows = on(data.water, today)
   const nutritionRows = on(data.nutrition, today)
-  const suppRows = doses(data, today).filter((x) => !x.s.archived)
-  const waterTotal = sum(waterRows, (x) => x.ml)
-  const calorieTotal = sum(nutritionRows, (x) => x.kcal)
-  const suppTaken = suppRows.filter((x) => x.log).length
   const goals = goalForDay(data.goal_history, p, today)
+  const safeWaterGoal = Math.max(1, goals.water)
 
-  const cards = [
-    {
-      label: 'Water',
-      to: '/water',
-      icon: Drop,
-      value: waterTotal,
-      unit: `/ ${goals.water} ml`,
-      total: goals.water,
-    },
-    {
-      label: 'Nutrition',
-      to: '/nutrition',
-      icon: ForkKnife,
-      value: calorieTotal,
-      unit: `/ ${goals.calories} kcal`,
-      total: goals.calories,
-    },
-    {
-      label: 'Supplements',
-      to: '/supplements',
-      icon: Pill,
-      value: suppTaken,
-      unit: `of ${suppRows.length}`,
-      total: suppRows.length,
-    },
-  ] as const
+  const baseWaterTotal = sum(waterRows, (x) => x.ml)
+  const waterTotal = baseWaterTotal + optimisticWaterDelta
+  const calorieTotal = sum(nutritionRows, (x) => x.kcal)
 
-  const recent: ActivityEntry[] = [
-    ...waterRows.map((row) => ({
-      id: `water-${row.id}`,
-      kind: 'Water' as const,
-      label: `${row.ml} ml`,
-      detail: 'Water',
-      createdAt: row.created_at,
-      to: '/water',
-    })),
-    ...nutritionRows.map((row) => ({
-      id: `nutrition-${row.id}`,
-      kind: 'Nutrition' as const,
-      label: row.name,
-      detail: `${row.kcal} kcal`,
-      createdAt: row.created_at,
-      to: '/nutrition',
-    })),
-    ...suppRows
-      .filter((x) => x.log)
-      .map((x) => ({
-        id: `supp-${x.log!.id}`,
-        kind: 'Supplement' as const,
-        label: x.s.name,
-        detail: x.slot,
-        createdAt: x.log!.created_at,
-        to: '/supplements',
-      })),
-  ]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 10)
+  const {
+    resolvedDoses,
+    takenCount,
+    totalCount: suppCount,
+    toggleDose,
+  } = useSupplementLogging(data, p, today, save)
+
+  const feedItems = buildIntakeFeed(data, today, p.zone || undefined)
+
+  async function handleQuickAddWater() {
+    if (waterGuardRef.current || busy) return
+    waterGuardRef.current = true
+    setAddingWater(true)
+    setOptimisticWaterDelta((prev) => prev + QUICK_ADD_WATER_ML)
+    const crossedGoal =
+      baseWaterTotal < safeWaterGoal && baseWaterTotal + QUICK_ADD_WATER_ML >= safeWaterGoal
+    try {
+      await save(
+        'water',
+        { day: today, ml: QUICK_ADD_WATER_ML },
+        crossedGoal ? 'goal' : 'water',
+      )
+    } finally {
+      setOptimisticWaterDelta(0)
+      waterGuardRef.current = false
+      setAddingWater(false)
+    }
+  }
 
   return (
-    <>
+    <div className="intake-hub-page">
       <Header title="Intake" to={null} />
-      <div className="grid">
-        {cards.map(({ label, to, icon: Icon, value, unit, total }) => (
-          <Link key={label} className="tile stack" to={to}>
-            <div className="row">
-              <Icon size={26} weight="duotone" />
-              {label}
-            </div>
-            <div className="score">
-              {value} <small>{unit}</small>
-            </div>
-            {total > 0 && <Bar value={value} total={total} />}
-          </Link>
-        ))}
-      </div>
-      <h2>Today’s intake log</h2>
-      {recent.length === 0 ? (
-        <EmptyState
-          variant="compact"
-          icon={<ClipboardText size={22} weight="duotone" />}
-          title="Nothing logged today"
-          description="Log water, a meal, or a supplement to see today’s intake."
-        />
-      ) : (
-        <div className="stack">
-          {recent.map((item) => (
-            <Link key={item.id} className="panel row" to={item.to}>
-              <div>
-                <strong>{item.label}</strong>
-                <div>
-                  <small>{item.kind}</small>
-                </div>
+      <p className="intake-hub-subtitle">Fuel. Hydrate. Recover.</p>
+
+      <div className="grid intake-hub-grid">
+        <section className="tile tile-water intake-hub-card stack" aria-label="Water">
+          <WaterLiquid ml={waterTotal} goal={safeWaterGoal} variant="card" />
+          <span className="tile-watermark" aria-hidden="true">
+            <Drop size={104} weight="duotone" />
+          </span>
+          <div className="tile-content stack">
+            <div className="tile-header-row">
+              <div className="row tile-heading">
+                <Drop size={22} aria-hidden="true" />
+                Water
               </div>
-              <small>{item.detail}</small>
+              <Link
+                to="/water"
+                className="tile-nav-link"
+                aria-label="Open water tracker"
+              >
+                <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="score">
+              <RollingNumber value={waterTotal} />{' '}
+              <small>{goals.water > 0 ? `of ${goals.water} ml` : 'ml'}</small>
+            </div>
+
+            <button
+              type="button"
+              className="primary intake-hub-action"
+              disabled={addingWater || busy}
+              aria-busy={addingWater || undefined}
+              onClick={() => void handleQuickAddWater()}
+            >
+              <Plus size={16} weight="bold" aria-hidden="true" />
+              <span>{QUICK_ADD_WATER_ML} ml</span>
+            </button>
+          </div>
+        </section>
+
+        <section className="tile tile-nutrition intake-hub-card stack" aria-label="Nutrition">
+          <span className="tile-watermark" aria-hidden="true">
+            <ForkKnife size={104} weight="duotone" />
+          </span>
+          <div className="tile-content stack">
+            <div className="tile-header-row">
+              <div className="row tile-heading">
+                <ForkKnife size={22} aria-hidden="true" />
+                Nutrition
+              </div>
+              <Link
+                to="/nutrition"
+                className="tile-nav-link"
+                aria-label="Open nutrition tracker"
+              >
+                <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="score">
+              {calorieTotal} <small>{goals.calories > 0 ? `of ${goals.calories} kcal` : 'kcal'}</small>
+            </div>
+            {goals.calories > 0 && <Bar value={calorieTotal} total={goals.calories} />}
+
+            <Link
+              to="/nutrition/add?from=/intake"
+              className="button primary intake-hub-action"
+            >
+              <Plus size={16} weight="bold" aria-hidden="true" />
+              <span>Add food</span>
             </Link>
-          ))}
-        </div>
-      )}
-    </>
+          </div>
+        </section>
+
+        <section className="tile tile-full tile-supplements stack" aria-label="Supplements">
+          <span className="tile-watermark tile-watermark-lg" aria-hidden="true">
+            <Pill size={128} weight="duotone" />
+          </span>
+          <div className="tile-content stack">
+            <div className="tile-header-row">
+              <div className="row tile-heading">
+                <Pill size={22} aria-hidden="true" />
+                Supplements
+              </div>
+              <Link
+                to="/supplements"
+                className="tile-nav-link"
+                aria-label="Open supplements"
+              >
+                <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {suppCount === 0 ? (
+              <>
+                <div className="score">
+                  0 <small>of 0</small>
+                </div>
+                <EmptyState
+                  inline
+                  variant="compact"
+                  icon={<Pill size={20} weight="duotone" />}
+                  title="No supplements scheduled"
+                  description="Add a supplement schedule to log daily doses here."
+                />
+              </>
+            ) : (
+              <>
+                <div className="score">
+                  <RollingNumber value={takenCount} /> <small>of {suppCount}</small>
+                </div>
+                <Bar value={takenCount} total={suppCount} />
+                <div
+                  className="supplement-tiles"
+                  data-count={resolvedDoses.length <= 3 ? resolvedDoses.length : undefined}
+                >
+                  {resolvedDoses.map((dose) => (
+                    <SupplementDoseTile
+                      key={dose.doseKey}
+                      dose={dose}
+                      onToggle={(item) => void toggleDose(item)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <IntakeActivityFeed items={feedItems} />
+    </div>
   )
 }
