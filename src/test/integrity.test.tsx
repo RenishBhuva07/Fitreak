@@ -179,7 +179,7 @@ it('shows accurate Workout.tsx empty state when only an unfinished session exist
       </Context.Provider>
     </MemoryRouter>,
   )
-  expect(screen.getByText(/current workout is in progress/i)).toBeTruthy()
+  expect(screen.getByText(/workout in progress/i)).toBeTruthy()
 })
 
 it('persists and reconciles user-scoped pending writes without cross-account leakage', () => {

@@ -353,19 +353,45 @@ export function WorkoutSkeleton() {
       <SkeletonStatus label="Loading Routine" />
       <SkeletonHeader />
       <SkeletonCard variant="hero">
-        <SkeletonText width={88} />
-        <SkeletonHeading size="lg" width="60%" />
-        <SkeletonText variant="medium" />
-        <SkeletonText variant="short" />
+        <SkeletonText width={112} />
+        <SkeletonHeading size="lg" width="62%" />
+        <SkeletonText width="48%" />
+        <div className="routine-skeleton-metrics" aria-hidden="true">
+          <SkeletonBox height={44} radius={12} />
+          <SkeletonBox height={44} radius={12} />
+          <SkeletonBox height={44} radius={12} />
+        </div>
+        <SkeletonBox height={8} radius={20} />
         <span className="skeleton-bone skeleton-button" />
       </SkeletonCard>
-      <div className="actions" aria-hidden="true">
-        <span className="skeleton-bone skeleton-button" />
-        <span className="skeleton-bone skeleton-button" />
+      <div className="grid" aria-hidden="true">
+        <SkeletonCard>
+          <SkeletonBox height={28} width={28} radius={999} />
+          <SkeletonText width="64%" />
+          <SkeletonText width="82%" />
+        </SkeletonCard>
+        <SkeletonCard>
+          <SkeletonBox height={28} width={28} radius={999} />
+          <SkeletonText width="56%" />
+          <SkeletonText width="78%" />
+        </SkeletonCard>
       </div>
-      <SkeletonHeading width={110} />
-      <div className="stack" aria-hidden="true">
+      <SkeletonCard>
+        <SkeletonHeading width={140} />
         <SkeletonListItem />
+        <SkeletonListItem />
+        <SkeletonListItem />
+      </SkeletonCard>
+      <SkeletonCard>
+        <SkeletonHeading width={110} />
+        <div className="routine-week-grid" aria-hidden="true">
+          {Array.from({ length: 7 }, (_, i) => (
+            <SkeletonBox key={i} height={64} radius={14} />
+          ))}
+        </div>
+      </SkeletonCard>
+      <SkeletonHeading width={140} />
+      <div className="stack" aria-hidden="true">
         <SkeletonListItem />
         <SkeletonListItem />
       </div>
