@@ -1,6 +1,7 @@
 import {
   on,
   shift,
+  sum,
   weekday,
   type Data,
   type Move,
@@ -124,6 +125,51 @@ export function doses(data: Pick<Data, 'supplements' | 'intakes'>, day: string) 
 
 export function weight(rows: Row<'weights'>[], base: number) {
   return rows.toSorted((a, b) => Date.parse(b.measured) - Date.parse(a.measured))[0]?.kg ?? base
+}
+
+export function weightSummary(rows: readonly Row<'weights'>[], base: number) {
+  const sorted = rows.toSorted((a, b) => Date.parse(b.measured) - Date.parse(a.measured))
+  const latest = sorted[0]
+  const previous = sorted[1]
+  const current = latest?.kg ?? base
+  const delta = latest && previous ? +(latest.kg - previous.kg).toFixed(2) : null
+  return {
+    current,
+    hasLogs: sorted.length > 0,
+    previous: previous?.kg ?? null,
+    delta,
+  }
+}
+
+export function treadmillSummary(rows: readonly Row<'treadmill'>[], day: string) {
+  const unique = new Map<string, Row<'treadmill'>>()
+  for (const row of on(rows as Row<'treadmill'>[], day)) {
+    const key = row.id || `${row.day}:${row.created_at}:${row.minutes}:${row.kcal}:${row.distance ?? ''}`
+    if (!unique.has(key)) unique.set(key, row)
+  }
+  const dayRows = [...unique.values()]
+  const sessionCount = dayRows.length
+  if (sessionCount === 0) {
+    return {
+      sessionCount: 0,
+      hasSessions: false,
+      minutes: null as number | null,
+      distance: null as number | null,
+      kcal: null as number | null,
+    }
+  }
+  const minuteRows = dayRows.filter((x) => typeof x.minutes === 'number' && Number.isFinite(x.minutes))
+  const distanceRows = dayRows.filter(
+    (x) => typeof x.distance === 'number' && Number.isFinite(x.distance),
+  )
+  const kcalRows = dayRows.filter((x) => typeof x.kcal === 'number' && Number.isFinite(x.kcal))
+  return {
+    sessionCount,
+    hasSessions: true,
+    minutes: minuteRows.length ? sum(minuteRows, (x) => x.minutes) : null,
+    distance: distanceRows.length ? sum(distanceRows, (x) => x.distance as number) : null,
+    kcal: kcalRows.length ? sum(kcalRows, (x) => x.kcal) : null,
+  }
 }
 
 export const swipe = (x: number, v: number) =>

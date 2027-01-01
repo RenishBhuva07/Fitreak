@@ -2,17 +2,18 @@ import type { ComponentProps } from 'react'
 
 export interface StreakIconProps extends Omit<ComponentProps<'svg'>, 'width' | 'height'> {
   size?: number
+  filled?: boolean
 }
 
 /** Original Fitreak streak flame icon (Lucide Flame, 2px stroke, currentColor). */
-export function StreakIcon({ size = 24, className, ...props }: StreakIconProps) {
+export function StreakIcon({ size = 24, filled = false, className, ...props }: StreakIconProps) {
   const classes = ['streak-icon', className ?? ''].filter(Boolean).join(' ')
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={2}
       strokeLinecap="round"
