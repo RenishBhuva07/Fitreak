@@ -35,6 +35,7 @@ export function Brand() {
 }
 export { Skeleton, RouteSkeleton, AuthSkeleton } from './Skeleton'
 export { DatePicker, TimePicker, MonthPicker } from './Pickers'
+export { DateNavigator, type DateNavigatorProps } from './DateNavigator'
 export { Select, type SelectOption } from './Select'
 export { Disclosure, type DisclosureVariant } from './Disclosure'
 export { StreakIcon, type StreakIconProps } from './StreakIcon'

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar, Camera, Flame, Image as ImageIcon, Timer, X } from '@phosphor-icons/react'
 import { useFit } from '../app/context'
-import { Button, Header, Num, DateSelect } from '../shared/ui'
+import { Button, Header, Num, DateNavigator } from '../shared/ui'
 import { Chart } from '../shared/Chart'
 import { week, sum, on } from '../shared/model'
 import { recognize } from '../services/recognition'
@@ -23,6 +23,10 @@ export default function Treadmill() {
     fabBtnRef = useRef<HTMLButtonElement>(null)
 
   const day = selected ?? today
+  const dayLogs = on(data.treadmill, day)
+  const dayMinutes = sum(dayLogs, (x) => x.minutes)
+  const dayKcal = sum(dayLogs, (x) => x.kcal)
+  const dayDistance = sum(dayLogs, (x) => x.distance ?? 0)
   useEffect(() => () => controller.current?.abort(), [])
 
   useEffect(() => {
@@ -83,8 +87,20 @@ export default function Treadmill() {
   return (
     <>
       <Header title="Treadmill" />
+      <DateNavigator value={day} onChange={date} today={today} max={today} />
       <div className="wide treadmill-page">
         <section>
+          <section className="hero" aria-label="Daily performance summary">
+            <small>Daily performance</small>
+            <div className="score">
+              {dayMinutes} <small>min</small>
+            </div>
+            <p>
+              {dayLogs.length > 0
+                ? `${dayKcal} kcal${dayDistance > 0 ? ` · ${dayDistance} km` : ''} · ${dayLogs.length} ${dayLogs.length === 1 ? 'session' : 'sessions'}`
+                : 'No treadmill sessions logged for this day.'}
+            </p>
+          </section>
           {status && <p role="status">{status}</p>}
           <form
             onSubmit={async (e) => {
@@ -103,7 +119,6 @@ export default function Treadmill() {
               }
             }}
           >
-            <DateSelect value={day} change={date} />
             {(['minutes', 'kcal', 'distance'] as const).map((k, i) => (
               <Num
                 key={k}

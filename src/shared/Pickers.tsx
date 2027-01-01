@@ -175,38 +175,26 @@ function daysInMonth(year: number, monthIndex: number): string[] {
   return Array.from({ length: 31 }, (_, i) => shift(first, i)).filter((d) => d.startsWith(ym))
 }
 
-export function DatePicker({
-  label,
+function DateCalendarBody({
   value,
   onChange,
+  onClose,
   min,
   max,
-  disabled = false,
+  today,
 }: {
-  label: string
   value: string
   onChange: (value: string) => void
+  onClose: () => void
   min?: string
   max?: string
-  disabled?: boolean
+  today?: string
 }) {
-  const id = useId()
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
-  const todayStr = local()
+  const todayStr = today ?? local()
   const initial = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : todayStr
   const [viewYear, setViewYear] = useState(() => Number(initial.slice(0, 4)))
   const [viewMonth, setViewMonth] = useState(() => Number(initial.slice(5, 7)) - 1)
   const [focusedDay, setFocusedDay] = useState(initial)
-
-  function openPicker() {
-    if (disabled) return
-    const base = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : todayStr
-    setViewYear(Number(base.slice(0, 4)))
-    setViewMonth(Number(base.slice(5, 7)) - 1)
-    setFocusedDay(base)
-    setOpen(true)
-  }
 
   function stepMonth(delta: number) {
     let m = viewMonth + delta
@@ -225,8 +213,7 @@ export function DatePicker({
   const monthDays = daysInMonth(viewYear, viewMonth)
   const leadingBlanks = monthDays.length ? weekday(monthDays[0]) : 0
   const canPrevMonth = !min || `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01` > min
-  const canNextMonth =
-    !max || (monthDays.length > 0 && monthDays[monthDays.length - 1] < max)
+  const canNextMonth = !max || (monthDays.length > 0 && monthDays[monthDays.length - 1] < max)
   const todayDisabled = Boolean((min && todayStr < min) || (max && todayStr > max))
 
   function isDisabled(day: string) {
@@ -236,7 +223,7 @@ export function DatePicker({
   function selectDay(day: string) {
     if (isDisabled(day)) return
     onChange(day)
-    setOpen(false)
+    onClose()
   }
 
   function handleGridKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -257,6 +244,134 @@ export function DatePicker({
   }
 
   return (
+    <>
+      <div className="picker-nav">
+        <button
+          type="button"
+          className="icon"
+          aria-label="Previous month"
+          disabled={!canPrevMonth}
+          onClick={() => stepMonth(-1)}
+        >
+          <CaretLeft size={18} weight="bold" />
+        </button>
+        <strong className="picker-period">
+          {MONTHS[viewMonth]} {viewYear}
+        </strong>
+        <button
+          type="button"
+          className="icon"
+          aria-label="Next month"
+          disabled={!canNextMonth}
+          onClick={() => stepMonth(1)}
+        >
+          <CaretRight size={18} weight="bold" />
+        </button>
+      </div>
+
+      <div className="picker-weekdays" aria-hidden>
+        {days.map((d) => (
+          <small key={d}>{d.slice(0, 3)}</small>
+        ))}
+      </div>
+
+      <div
+        className="picker-days"
+        role="grid"
+        aria-label={`${MONTHS[viewMonth]} ${viewYear}`}
+        onKeyDown={handleGridKeyDown}
+      >
+        {Array.from({ length: leadingBlanks }, (_, i) => (
+          <span key={`blank-${i}`} aria-hidden />
+        ))}
+        {monthDays.map((day) => {
+          const dayDisabled = isDisabled(day)
+          const selected = day === value
+          const isToday = day === todayStr
+          return (
+            <button
+              key={day}
+              type="button"
+              className={`picker-day${selected ? ' selected' : ''}${isToday ? ' today' : ''}`}
+              disabled={dayDisabled}
+              aria-label={`${dateLabel(day)}, ${day.slice(0, 4)}`}
+              aria-selected={selected}
+              aria-current={isToday ? 'date' : undefined}
+              tabIndex={day === focusedDay || (selected && !focusedDay) ? 0 : -1}
+              onClick={() => selectDay(day)}
+            >
+              {Number(day.slice(-2))}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="picker-footer">
+        <button type="button" disabled={todayDisabled} onClick={() => selectDay(todayStr)}>
+          Today
+        </button>
+      </div>
+    </>
+  )
+}
+
+export function DateCalendarDialog({
+  open,
+  title = 'Choose date',
+  value,
+  onChange,
+  onClose,
+  triggerRef,
+  min,
+  max,
+  today,
+}: {
+  open: boolean
+  title?: string
+  value: string
+  onChange: (value: string) => void
+  onClose: () => void
+  triggerRef: React.RefObject<HTMLButtonElement | null>
+  min?: string
+  max?: string
+  today?: string
+}) {
+  return (
+    <PickerDialog open={open} title={title} triggerRef={triggerRef} onClose={onClose}>
+      {open && (
+        <DateCalendarBody
+          value={value}
+          onChange={onChange}
+          onClose={onClose}
+          min={min}
+          max={max}
+          today={today}
+        />
+      )}
+    </PickerDialog>
+  )
+}
+
+export function DatePicker({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  disabled = false,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  min?: string
+  max?: string
+  disabled?: boolean
+}) {
+  const id = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+
+  return (
     <div className="picker-field">
       <label htmlFor={id}>{label}</label>
       <button
@@ -267,84 +382,24 @@ export function DatePicker({
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={openPicker}
+        onClick={() => {
+          if (!disabled) setOpen(true)
+        }}
       >
         <span>{formatDateTrigger(value)}</span>
         <CalendarBlank size={18} weight="bold" aria-hidden />
       </button>
 
-      <PickerDialog open={open} title={label} triggerRef={triggerRef} onClose={() => setOpen(false)}>
-        <div className="picker-nav">
-          <button
-            type="button"
-            className="icon"
-            aria-label="Previous month"
-            disabled={!canPrevMonth}
-            onClick={() => stepMonth(-1)}
-          >
-            <CaretLeft size={18} weight="bold" />
-          </button>
-          <strong className="picker-period">
-            {MONTHS[viewMonth]} {viewYear}
-          </strong>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Next month"
-            disabled={!canNextMonth}
-            onClick={() => stepMonth(1)}
-          >
-            <CaretRight size={18} weight="bold" />
-          </button>
-        </div>
-
-        <div className="picker-weekdays" aria-hidden>
-          {days.map((d) => (
-            <small key={d}>{d.slice(0, 3)}</small>
-          ))}
-        </div>
-
-        <div
-          className="picker-days"
-          role="grid"
-          aria-label={`${MONTHS[viewMonth]} ${viewYear}`}
-          onKeyDown={handleGridKeyDown}
-        >
-          {Array.from({ length: leadingBlanks }, (_, i) => (
-            <span key={`blank-${i}`} aria-hidden />
-          ))}
-          {monthDays.map((day) => {
-            const dayDisabled = isDisabled(day)
-            const selected = day === value
-            const isToday = day === todayStr
-            return (
-              <button
-                key={day}
-                type="button"
-                className={`picker-day${selected ? ' selected' : ''}${isToday ? ' today' : ''}`}
-                disabled={dayDisabled}
-                aria-label={`${dateLabel(day)}, ${day.slice(0, 4)}`}
-                aria-selected={selected}
-                aria-current={isToday ? 'date' : undefined}
-                tabIndex={day === focusedDay || (selected && !focusedDay) ? 0 : -1}
-                onClick={() => selectDay(day)}
-              >
-                {Number(day.slice(-2))}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="picker-footer">
-          <button
-            type="button"
-            disabled={todayDisabled}
-            onClick={() => selectDay(todayStr)}
-          >
-            Today
-          </button>
-        </div>
-      </PickerDialog>
+      <DateCalendarDialog
+        open={open}
+        title={label}
+        value={value}
+        onChange={onChange}
+        onClose={() => setOpen(false)}
+        triggerRef={triggerRef}
+        min={min}
+        max={max}
+      />
     </div>
   )
 }

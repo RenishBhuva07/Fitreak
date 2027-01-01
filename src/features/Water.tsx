@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { useFit } from '../app/context'
-import { Header, Metric, Num, DateSelect, Button, Disclosure, EmptyState, Sheet } from '../shared/ui'
+import {
+  Header,
+  Metric,
+  Num,
+  DateNavigator,
+  Button,
+  Disclosure,
+  EmptyState,
+  Sheet,
+} from '../shared/ui'
 import { WaterLiquid } from '../shared/WaterLiquid'
 import { ClockCounterClockwise, Drop } from '@phosphor-icons/react'
 import { goalForDay } from '../shared/activity'
@@ -23,13 +32,14 @@ export default function Water() {
     <div className="water">
       <WaterLiquid ml={ml} goal={safeGoal} />
       <Header title="Water" />
+      <DateNavigator value={day} onChange={date} today={today} max={today} />
       <div className="stack readout">
         <Metric value={ml} unit="ml" />
         <p>
           {pct}% of {waterGoal} ml
         </p>
         <strong key={pct >= 100 ? 'goal' : 'remaining'} className={pct >= 100 ? 'celebrate' : ''}>
-          {pct >= 100 ? 'Goal reached' : waterGoal - ml + ' ml remaining'}
+          {pct >= 100 ? 'Hydration, nailed.' : waterGoal - ml + ' ml remaining'}
         </strong>
       </div>
       <section className="panel">
@@ -52,7 +62,6 @@ export default function Water() {
           title={`History & edits · ${day}`}
         >
           <section>
-            <DateSelect value={day} change={date} />
             {logs.length === 0 ? (
               <EmptyState
                 inline
