@@ -13,7 +13,7 @@ import {
   writePendingGoal,
   writePendingWrite,
 } from './pendingWrites'
-import { local, blank, type Data } from '../shared/model'
+import { local, blank, type Data, type Row } from '../shared/model'
 import { feedback, stopFeedback, unlock } from '../shared/feedback'
 import { APPEARANCE_EVENT, applyThemeAttributes, readAppearance, readTheme } from '../shared/theme'
 import { WarningCircle } from '@phosphor-icons/react'
@@ -47,9 +47,86 @@ function Workspace({ user }: { user: string }) {
   const pending = useRef<{ key: string; id: string } | undefined>(undefined)
   const [failure, failed] = useState('')
   const reconcilingGoal = useRef(false)
+  const migratingRememberedFoods = useRef(false)
   useEffect(() => {
     if (!data) return
     reconcilePendingWrite(user, data)
+    if (Array.isArray(data.remembered_foods) && !migratingRememberedFoods.current) {
+      const legacyKey = `fitreak:remembered-foods:${user}`
+      try {
+        const raw = localStorage.getItem(legacyKey)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          const existingNames = new Set(
+            data.remembered_foods.map((item) => item.name.trim().toLowerCase()),
+          )
+          const toTransfer = Array.isArray(parsed)
+            ? parsed.filter(
+                (item): item is {
+                  name: string
+                  quantity: number
+                  unit: string
+                  kcal: number
+                  category: string
+                } =>
+                  Boolean(item) &&
+                  typeof item.name === 'string' &&
+                  item.name.trim().length > 0 &&
+                  typeof item.quantity === 'number' &&
+                  Number.isFinite(item.quantity) &&
+                  item.quantity > 0 &&
+                  typeof item.kcal === 'number' &&
+                  Number.isFinite(item.kcal) &&
+                  item.kcal >= 0 &&
+                  typeof item.unit === 'string' &&
+                  typeof item.category === 'string' &&
+                  !existingNames.has(item.name.trim().toLowerCase()),
+              )
+            : []
+          if (toTransfer.length === 0) {
+            localStorage.removeItem(legacyKey)
+          } else {
+            migratingRememberedFoods.current = true
+            void Promise.all(
+              toTransfer.map((item) =>
+                write(
+                  'remembered_foods',
+                  {
+                    day: today,
+                    name: item.name.trim(),
+                    quantity: item.quantity,
+                    unit: item.unit.trim() || 'Serving',
+                    kcal: item.kcal,
+                    category: item.category.trim(),
+                  },
+                  today,
+                  user,
+                ),
+              ),
+            )
+              .then((inserted) => {
+                localStorage.removeItem(legacyKey)
+                client.setQueryData<Data>(key, (prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        remembered_foods: [...inserted, ...(prev.remembered_foods ?? [])],
+                      }
+                    : prev,
+                )
+              })
+              .catch(() => {
+                /* keep legacy key until Supabase transfer succeeds */
+              })
+              .finally(() => {
+                migratingRememberedFoods.current = false
+              })
+          }
+        }
+      } catch {
+        localStorage.removeItem(legacyKey)
+      }
+    }
     const pendingGoal = readPendingGoal(user)
     if (!pendingGoal || reconcilingGoal.current) return
     const alreadySaved = data.goal_history?.some(
@@ -230,11 +307,11 @@ function Workspace({ user }: { user: string }) {
           p.calories !== (v as Data['profiles'][number]).calories ||
           !(data.goal_history?.length))
 
-      let row: Data[typeof k][number]
+      let row: Row<typeof k>
       let atomicGoalRow: Data['goal_history'][number] | null = null
       if (isGoalProfileUpdate && v.id && v.version) {
         const res = await saveProfileWithGoalHistory(v as Data['profiles'][number], today)
-        row = res.profile as unknown as Data[typeof k][number]
+        row = res.profile as unknown as Row<typeof k>
         atomicGoalRow = res.goal_history
         clearPendingGoal(user)
       } else {
@@ -245,13 +322,14 @@ function Workspace({ user }: { user: string }) {
             calories: (v as Data['profiles'][number]).calories,
           })
         }
-        row = (await write(k, { ...v, id }, today, user, remove)) as unknown as Data[typeof k][number]
+        row = (await write(k, { ...v, id }, today, user, remove)) as unknown as Row<typeof k>
       }
       pending.current = undefined
       if (!v.id) clearPendingWrite(user)
       client.setQueryData<Data>(key, (prev) => {
         if (!prev) return prev
-        const others = prev[k].filter((r) => r.id !== row.id)
+        const existingRows = (prev[k] ?? []) as Array<Row<typeof k>>
+        const others = existingRows.filter((r) => r.id !== row.id)
         const nextGoalHistory = atomicGoalRow
           ? [atomicGoalRow, ...(prev.goal_history ?? [])].sort(
               (a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at),

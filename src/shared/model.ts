@@ -41,6 +41,7 @@ export type RecordsByTable = {
   water: { ml: number }
   nutrition: Food
   meals: { name: string; foods: Food[] }
+  remembered_foods: Food & { updated_at?: string }
   supplements: {
     name: string
     dose: string
@@ -61,7 +62,9 @@ export type RecordsByTable = {
 export type Table = keyof RecordsByTable
 type Base = { id: string; day: string; created_at: string; version: number; user_id: string }
 export type Row<K extends Table> = RecordsByTable[K] & Base
-export type Data = { [K in Table]: Row<K>[] }
+export type Data = { [K in Exclude<Table, 'remembered_foods'>]: Row<K>[] } & {
+  remembered_foods?: Row<'remembered_foods'>[]
+}
 export type Input<K extends Table> = RecordsByTable[K] & Partial<Base>
 type Subscription = { endpoint: string; keys: Record<string, string> }
 type Device = {
@@ -104,21 +107,32 @@ export type Database = {
   }
 }
 export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+function formatWithZone(d: Date, tz: string, options: Intl.DateTimeFormatOptions): string {
+  try {
+    return new Intl.DateTimeFormat(options.hour ? 'en-GB' : 'sv-SE', {
+      ...options,
+      timeZone: tz,
+    }).format(d)
+  } catch {
+    return new Intl.DateTimeFormat(options.hour ? 'en-GB' : 'sv-SE', {
+      ...options,
+      timeZone: zone(),
+    }).format(d)
+  }
+}
 export function local(d = new Date(), tz = zone()) {
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: tz,
+  return formatWithZone(d, tz, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(d)
+  })
 }
 export function localTime(d = new Date(), tz = zone()) {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: tz,
+  return formatWithZone(d, tz, {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).format(d)
+  })
 }
 export function shift(day: string, n: number) {
   const d = new Date(day + 'T12:00Z')
