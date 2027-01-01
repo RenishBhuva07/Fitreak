@@ -1,5 +1,5 @@
 import { activity, done, doses, eligibleDays, goalForDay, joinDay, qualifyingSessions } from './activity'
-import { on, percent, sum, week, weekday, type Data } from './model'
+import { on, percent, shift, sum, week, weekday, type Data, type Row } from './model'
 import { sessionSummaryStats, type SessionAchievement } from './progression'
 
 export interface WeeklyReportSummary {
@@ -14,6 +14,7 @@ export interface WeeklyReportSummary {
   workoutsCompleted: number
   exercisesCompleted: number
   totalDurationSeconds: number
+  durationRecordedCount: number
   totalVolumeKg: number
   runningMinutes: number
   runningDistanceKm: number
@@ -31,24 +32,37 @@ export interface WeeklyReportSummary {
 
 export interface PeriodComparison {
   hasPrevious: boolean
+  isEquivalentElapsed: boolean
   current: WeeklyReportSummary
   previous: WeeklyReportSummary
   adherenceDelta: number
   workoutsDelta: number
+  durationDeltaMinutes: number
   volumeDelta: number
   runningMinutesDelta: number
   waterGoalDaysDelta: number
+  nutritionLoggedDaysDelta: number
   supplementAdherenceDelta: number
+}
+
+function dedupeSessions(sessions: readonly Row<'sessions'>[]): Row<'sessions'>[] {
+  const seen = new Map<string, Row<'sessions'>>()
+  for (const s of sessions) {
+    if (!seen.has(s.id)) seen.set(s.id, s)
+  }
+  return [...seen.values()]
 }
 
 export function weeklyReport(
   data: Data,
   anchorDay: string,
   today: string,
+  cutoffDay: string = today,
 ): WeeklyReportSummary {
   const fullWeek = week(anchorDay)
   const start = joinDay(data, today)
-  const range = eligibleDays(start, today, fullWeek)
+  const effectiveEnd = cutoffDay < today ? cutoffDay : today
+  const range = eligibleDays(start, effectiveEnd, fullWeek)
   const weekStart = fullWeek[0]
   const weekEnd = fullWeek[6]
   const isCurrentWeek = week(today)[0] === weekStart
@@ -59,16 +73,20 @@ export function weeklyReport(
   const workoutAdherencePercent = percent(activeTrainingDays, trainingDates.length)
   const recoveryLogged = range.some((d) => weekday(d) === 6 && act.dates.has(d))
 
-  const sessions = qualifyingSessions(data.sessions, range)
+  const sessions = dedupeSessions(qualifyingSessions(data.sessions, range))
   let exercisesCompleted = 0
   let totalDurationSeconds = 0
+  let durationRecordedCount = 0
   let totalVolumeKg = 0
   const personalRecords: Array<SessionAchievement & { day: string }> = []
 
   for (const s of sessions) {
     const stats = sessionSummaryStats(s, data.sessions)
     exercisesCompleted += stats.completed
-    totalDurationSeconds += stats.durationSeconds
+    if (stats.durationSeconds > 0) {
+      totalDurationSeconds += stats.durationSeconds
+      durationRecordedCount++
+    }
     totalVolumeKg += stats.totalVolume
     for (const ach of stats.achievements) {
       if (ach.badge === 'New best') {
@@ -95,8 +113,9 @@ export function weeklyReport(
     waterTotalMl += dayWater
     if (goals.water > 0 && dayWater >= goals.water) waterGoalDays++
 
-    const dayKcal = sum(on(data.nutrition, d), (r) => r.kcal)
-    if (dayKcal > 0) {
+    const dayFoods = on(data.nutrition, d)
+    if (dayFoods.length > 0) {
+      const dayKcal = sum(dayFoods, (r) => r.kcal)
       nutritionLoggedDays++
       nutritionTotalKcal += dayKcal
       if (goals.calories > 0 && dayKcal <= goals.calories) nutritionGoalDays++
@@ -127,7 +146,9 @@ export function weeklyReport(
     )
   }
   if (waterGoalDays > 0) {
-    highlights.push(`Reached daily water goal on ${waterGoalDays} ${waterGoalDays === 1 ? 'day' : 'days'}.`)
+    highlights.push(
+      `Reached daily water goal on ${waterGoalDays} ${waterGoalDays === 1 ? 'day' : 'days'}.`,
+    )
   }
   if (runningMinutes > 0) {
     highlights.push(
@@ -150,6 +171,7 @@ export function weeklyReport(
     workoutsCompleted: sessions.length,
     exercisesCompleted: exercisesCompleted || done(sessions.flatMap((s) => s.items)),
     totalDurationSeconds,
+    durationRecordedCount,
     totalVolumeKg,
     runningMinutes,
     runningDistanceKm,
@@ -173,16 +195,23 @@ export function periodComparison(
   today: string,
 ): PeriodComparison {
   const current = weeklyReport(data, currentAnchor, today)
-  const previous = weeklyReport(data, previousAnchor, today)
+  const isEquivalentElapsed = current.isCurrentWeek && current.range.length < 7
+  const prevCutoff = current.isCurrentWeek ? shift(today, -7) : today
+  const previous = weeklyReport(data, previousAnchor, today, prevCutoff)
   return {
     hasPrevious: previous.range.length > 0,
+    isEquivalentElapsed,
     current,
     previous,
     adherenceDelta: current.workoutAdherencePercent - previous.workoutAdherencePercent,
     workoutsDelta: current.workoutsCompleted - previous.workoutsCompleted,
+    durationDeltaMinutes: Math.round(
+      (current.totalDurationSeconds - previous.totalDurationSeconds) / 60,
+    ),
     volumeDelta: Math.round((current.totalVolumeKg - previous.totalVolumeKg) * 10) / 10,
     runningMinutesDelta: Math.round((current.runningMinutes - previous.runningMinutes) * 10) / 10,
     waterGoalDaysDelta: current.waterGoalDays - previous.waterGoalDays,
+    nutritionLoggedDaysDelta: current.nutritionLoggedDays - previous.nutritionLoggedDays,
     supplementAdherenceDelta:
       current.supplementAdherencePercent - previous.supplementAdherencePercent,
   }

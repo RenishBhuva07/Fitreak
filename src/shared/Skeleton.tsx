@@ -669,17 +669,63 @@ export function WeeklyReportSkeleton() {
     <div aria-busy="true" aria-label="Loading Weekly Report" className="skeleton-screen">
       <SkeletonStatus label="Loading Weekly Report" />
       <SkeletonHeader hasBack />
-      <SkeletonListItem />
+      <div className="row" style={{ justifyContent: 'space-between', paddingBlock: 6 }} aria-hidden="true">
+        <SkeletonBox width={38} height={38} radius={999} />
+        <div className="stack" style={{ alignItems: 'center', gap: 6 }}>
+          <SkeletonText width={92} />
+          <SkeletonText width={140} />
+        </div>
+        <SkeletonBox width={38} height={38} radius={999} />
+      </div>
       <SkeletonCard variant="hero">
-        <SkeletonHeading width="52%" />
-        <SkeletonMetric width={140} height={50} />
-        <SkeletonText variant="medium" />
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="stack" style={{ flex: 1 }}>
+            <SkeletonText width={128} />
+            <SkeletonMetric width={110} height={52} />
+            <SkeletonText width={148} />
+          </div>
+          <SkeletonBox width={104} height={104} radius={999} />
+        </div>
+        <SkeletonText width="72%" />
       </SkeletonCard>
-      <SkeletonGrid count={4} />
+      <SkeletonHeading width={90} />
+      <div className="grid" aria-hidden="true">
+        <SkeletonCard>
+          <SkeletonText width={68} />
+          <SkeletonMetric width={64} height={44} />
+          <SkeletonText width="75%" />
+        </SkeletonCard>
+        <SkeletonCard>
+          <SkeletonText width={88} />
+          <SkeletonMetric width={96} height={44} />
+          <SkeletonText width="70%" />
+        </SkeletonCard>
+      </div>
+      <SkeletonHeading width={110} />
+      <div className="grid" aria-hidden="true">
+        <SkeletonCard>
+          <SkeletonText width={74} />
+          <SkeletonMetric width={78} height={44} />
+          <SkeletonBox height={6} radius={20} />
+        </SkeletonCard>
+        <SkeletonCard>
+          <SkeletonText width={68} />
+          <SkeletonMetric width={64} height={44} />
+          <SkeletonBox height={6} radius={20} />
+        </SkeletonCard>
+      </div>
       <SkeletonCard>
-        <SkeletonHeading width="44%" />
-        <SkeletonText variant="long" />
-        <SkeletonText variant="medium" />
+        <SkeletonText width={150} />
+        <SkeletonMetric width={84} height={44} />
+        <SkeletonBox height={6} radius={20} />
+      </SkeletonCard>
+      <SkeletonHeading width={140} />
+      <SkeletonListItem />
+      <SkeletonHeading width={160} />
+      <SkeletonCard>
+        <SkeletonHeading width="56%" />
+        <SkeletonText width="92%" />
+        <SkeletonText width="68%" />
       </SkeletonCard>
     </div>
   )

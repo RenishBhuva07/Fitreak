@@ -153,7 +153,7 @@ describe('WeeklyReport UI & feedback patterns', () => {
     expect(screen.getByText('Weekly report')).toBeTruthy()
     expect(screen.getByText('Personal records')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Previous week' }))
-    expect(screen.getByText('Past week')).toBeTruthy()
+    expect(screen.getByText('Last week')).toBeTruthy()
   })
 
   it('dispatches distinct vibration patterns for record and start cues', () => {
