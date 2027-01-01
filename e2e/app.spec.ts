@@ -23,6 +23,7 @@ async function fixture(page: Page, ready = false, loseStarterAcknowledgment = fa
       'water',
       'nutrition',
       'meals',
+      'remembered_foods',
       'supplements',
       'intakes',
       'weights',
@@ -199,21 +200,30 @@ test('account, onboarding, resume, undo and daily logs', async ({ page, context 
   await click('Undo last')
   await expect.poll(() => data.water.length).toBe(0)
   await page.goto('/nutrition')
-  await click('Add food')
+  await page.getByRole('link', { name: 'Add food', exact: true }).click({ timeout: 5000 })
   await fill('Food name', 'Toast')
-  await fill('Total calories (kcal)', '160')
-  await click('Save food')
+  await fill('Total calories', '160')
+  await click('Log food')
+  await expect(page.getByRole('button', { name: 'Save meal', exact: true })).toBeVisible()
   await click('Save meal')
   await fill('Meal name', 'Breakfast')
   await click('Save selected foods')
   await click('+ Breakfast · 160 kcal')
   await expect.poll(() => data.nutrition.length).toBe(2)
   await page.goto('/supplements')
-  await click('Add supplement')
+  await page.getByRole('link', { name: 'Add supplement' }).click({ timeout: 5000 })
   await fill('Supplement name', 'Example')
-  await fill('Times (HH:MM, HH:MM)', '08:00, 16:00')
-  await click('Save schedule')
-  await click('08:00 · Mark taken')
+  // Edit default 09:00 AM dose time to 08:00 AM
+  await page.getByRole('button', { name: 'Edit dose time 9:00 AM' }).click()
+  await page.getByRole('group', { name: 'Select hour' }).getByRole('button', { name: '8', exact: true }).click()
+  await click('Set time')
+  // Add 4:00 PM (16:00) dose time
+  await click('Add time')
+  await page.getByRole('group', { name: 'AM or PM' }).getByRole('button', { name: 'PM', exact: true }).click()
+  await page.getByRole('group', { name: 'Select hour' }).getByRole('button', { name: '4', exact: true }).click()
+  await click('Set time')
+  await click('Save supplement')
+  await page.getByRole('button', { name: /Example at 08:00, pending/i }).click({ timeout: 5000 })
   await expect.poll(() => data.intakes.length).toBe(1)
   await page.goto('/weight')
   await click('Log weekly weight')
@@ -230,7 +240,7 @@ test('account, onboarding, resume, undo and daily logs', async ({ page, context 
   await page.goto('/profile/edit')
   await fill('Display name', 'Jules')
   await context.setOffline(true)
-  await expect(page.getByText('No internet')).toBeVisible()
+  await expect(page.getByText("You're off the grid.")).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByLabel('Display name')).toHaveValue('Jules')
   await click('Save changes')
@@ -255,7 +265,9 @@ test('responsive screens and accessibility', async ({ page }, info) => {
     'intake',
     'water',
     'nutrition',
+    'nutrition/add',
     'supplements',
+    'supplements/add',
     'weight',
     'treadmill',
     'progress',
@@ -267,11 +279,23 @@ test('responsive screens and accessibility', async ({ page }, info) => {
     await page.goto('/' + route)
     await page.locator('main h1').first().waitFor({ timeout: 5000 })
     await page.evaluate(() => document.fonts.ready)
-    for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
+    for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 844 })
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
         issues.push(route + width)
-      if ([390, 1440].includes(width))
+      if (width === 1440 && (route === 'nutrition/add' || route === 'supplements/add')) {
+        const [formWidth, mainContentWidth] = await Promise.all([
+          page.locator('.form-page').evaluate((el) => el.getBoundingClientRect().width),
+          page.locator('main').evaluate((el) => {
+            const s = getComputedStyle(el)
+            return el.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)
+          }),
+        ])
+        if (Math.abs(formWidth - mainContentWidth) > 2) {
+          issues.push(`${route} form-width=${formWidth} main-width=${mainContentWidth}`)
+        }
+      }
+      if ([390, 1440].includes(width) && !route.endsWith('/add'))
         await page.screenshot({
           path: info.outputPath(route.replace('/', '-') + width + '.png'),
           fullPage: true,
@@ -362,7 +386,7 @@ test('offline reload from static shell only', async ({ page, context }) => {
   ).toBe(true)
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByText('No internet')).toBeVisible()
+  await expect(page.getByText("You're off the grid.")).toBeVisible()
 })
 test('Sunday recovery requires explicit action and deduplicates', async ({ page }) => {
   const { data } = await fixture(page, true)
