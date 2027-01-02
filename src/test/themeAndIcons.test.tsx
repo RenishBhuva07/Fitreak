@@ -13,7 +13,7 @@ import {
   resolveAppearance,
   writeAppearance,
 } from '../shared/theme'
-import { BRAND_ASSETS } from '../shared/branding'
+import { BRAND_ASSETS, syncDocumentBranding } from '../shared/branding'
 import { Brand, ProfileAvatar, StreakIcon } from '../shared/ui'
 import AppShell from '../app/AppShell'
 import Profile from '../features/Profile'
@@ -342,5 +342,26 @@ describe('Treadmill draft preservation', () => {
 
     expect(minutesInput.value).toBe('25')
     expect(kcalInput.value).toBe('210')
+  })
+
+  it('safely falls back to Mint Pulse branding and attributes for unsupported theme IDs', () => {
+    const meta = document.createElement('meta')
+    meta.setAttribute('name', 'theme-color')
+    document.head.appendChild(meta)
+
+    expect(() => syncDocumentBranding('nova')).not.toThrow()
+    expect(document.getElementById('fitreak-favicon-svg')?.getAttribute('href')).toBe(
+      BRAND_ASSETS.mint.faviconSvg,
+    )
+
+    expect(() => applyThemeAttributes('dark', 'nova')).not.toThrow()
+    expect(document.documentElement.dataset.theme).toBe('mint')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('mint')
+
+    meta.remove()
+    document.getElementById('fitreak-favicon-svg')?.remove()
+    document.getElementById('fitreak-favicon-ico')?.remove()
+    document.getElementById('fitreak-apple-icon')?.remove()
+    document.getElementById('fitreak-manifest')?.remove()
   })
 })

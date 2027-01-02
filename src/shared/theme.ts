@@ -7,9 +7,13 @@ export const APPEARANCE_STORAGE_KEY = 'fitreak:appearance'
 export const APPEARANCE_EVENT = 'fitreak:appearance-change'
 export const THEME_STORAGE_KEY = 'theme'
 
+export function normalizeTheme(value: unknown): AccentTheme {
+  return value === 'volt' ? 'volt' : 'mint'
+}
+
 export function readTheme(): AccentTheme {
   try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'volt' ? 'volt' : 'mint'
+    return normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY))
   } catch {
     return 'mint'
   }
@@ -42,24 +46,25 @@ export function resolveAppearance(mode: Appearance): 'light' | 'dark' {
   return 'dark'
 }
 
-export function applyThemeAttributes(mode: Appearance, theme: AccentTheme): 'light' | 'dark' {
+export function applyThemeAttributes(mode: Appearance, theme: AccentTheme | string): 'light' | 'dark' {
+  const safeTheme = normalizeTheme(theme)
   const resolved = resolveAppearance(mode)
   const root = document.documentElement
   root.dataset.appearance = resolved
-  root.dataset.theme = theme
+  root.dataset.theme = safeTheme
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
   const fallback =
     resolved === 'light'
-      ? theme === 'volt'
+      ? safeTheme === 'volt'
         ? '#F8F8F4'
         : '#F6F8F7'
-      : theme === 'volt'
+      : safeTheme === 'volt'
         ? '#090A08'
         : '#090D0C'
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg || fallback)
-  syncDocumentBranding(theme)
+  syncDocumentBranding(safeTheme)
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    localStorage.setItem(THEME_STORAGE_KEY, safeTheme)
   } catch {
     /* storage blocked */
   }

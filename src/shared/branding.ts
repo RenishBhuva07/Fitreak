@@ -110,13 +110,14 @@ function syncServiceWorkerTheme(theme: AccentTheme): void {
   }
 }
 
-export function syncDocumentBranding(theme: AccentTheme): void {
+export function syncDocumentBranding(theme: AccentTheme | string): void {
+  const safeTheme: AccentTheme = theme === 'volt' ? 'volt' : 'mint'
   if (typeof document !== 'undefined') {
-    const assets = BRAND_ASSETS[theme]
+    const assets = BRAND_ASSETS[safeTheme]
     upsertHeadLink('fitreak-favicon-svg', 'icon', assets.faviconSvg, 'image/svg+xml')
     upsertHeadLink('fitreak-favicon-ico', 'alternate icon', assets.faviconIco, 'image/x-icon')
     upsertHeadLink('fitreak-apple-icon', 'apple-touch-icon', assets.appleTouchIcon)
     upsertHeadLink('fitreak-manifest', 'manifest', assets.manifest)
   }
-  syncServiceWorkerTheme(theme)
+  syncServiceWorkerTheme(safeTheme)
 }

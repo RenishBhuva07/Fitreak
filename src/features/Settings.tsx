@@ -28,6 +28,7 @@ import { Button, Disclosure, Field, Header, PasswordField, Sheet, Switch } from 
 import { disable } from '../services/push'
 import { db, write } from '../services/db'
 import {
+  normalizeTheme,
   readAppearance,
   resolveAppearance,
   writeAppearance,
@@ -366,7 +367,7 @@ function ThemePreferences() {
         </LayoutGroup>
         <div className="theme-swatches" role="group" aria-label="Theme">
           {THEME_OPTIONS.map((t) => {
-            const selected = p.theme === t.id
+            const selected = normalizeTheme(p.theme) === t.id
             return (
               <Button
                 key={t.id}

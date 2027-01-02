@@ -15,6 +15,7 @@ import {
 } from '../app/recovery'
 import { clearPendingWrite, writePendingWrite } from '../app/pendingWrites'
 import { RouteBoundary } from '../app/Routes'
+import { Boundary } from '../main'
 import { RollingNumber } from '../shared/RollingNumber'
 import { local, localTime } from '../shared/model'
 
@@ -269,5 +270,55 @@ describe('RouteBoundary recovery & root-cause guards', () => {
     expect(() => localTime(new Date(), 'Not/A_Zone')).not.toThrow()
     render(<RollingNumber value={Number.NaN} />)
     expect(screen.getAllByText('0').length).toBeGreaterThan(0)
+  })
+
+  it('recovers Root Boundary in place for transient errors and blocks reload during pending writes', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let shouldThrow = true
+    function MaybeBroken() {
+      if (shouldThrow) throw new TypeError("Cannot read properties of undefined (reading 'faviconSvg')")
+      return <div>Recovered root</div>
+    }
+
+    render(
+      <MemoryRouter>
+        <Boundary>
+          <MaybeBroken />
+        </Boundary>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Even Fitreak needs a moment.')).toBeTruthy()
+    shouldThrow = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.getByText('Recovered root')).toBeTruthy()
+    spy.mockRestore()
+  })
+
+  it('Root Boundary prevents reload loops after repeated failures when pending write exists', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    writePendingWrite('user-1', {
+      id: 'w-1',
+      table: 'water',
+      signature: 'sig',
+      createdAt: new Date().toISOString(),
+    })
+    function AlwaysBroken(): null {
+      throw new Error('Persistent root error')
+    }
+
+    render(
+      <MemoryRouter>
+        <Boundary>
+          <AlwaysBroken />
+        </Boundary>
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reload Fitreak' }))
+    expect(screen.getByText('A save is still syncing. Wait a moment before reloading.')).toBeTruthy()
+    spy.mockRestore()
   })
 })
